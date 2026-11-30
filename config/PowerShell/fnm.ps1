@@ -21,12 +21,12 @@ foreach ($name in $nodeVars.Keys) {
     Set-Item -Path "env:$name" -Value $nodeVars[$name]
 }
 
-$multishellLine = '\$env:FNM_MULTISHELL_PATH = "(.+)"'
+$multishellPattern = '\$env:FNM_MULTISHELL_PATH = "(.+)"'
 $fnmEnv = $null
 if ($EnvCache -and (Test-Path -LiteralPath $EnvCache)) {
     $fnmEnv = Get-Content -LiteralPath $EnvCache
     # Rebuild the cache if its multishell folder has been cleaned up.
-    if (-not ((($fnmEnv -join "`n") -match $multishellLine) -and (Test-Path -LiteralPath $Matches[1]))) {
+    if (-not ((($fnmEnv -join "`n") -match $multishellPattern) -and (Test-Path -LiteralPath $Matches[1]))) {
         $fnmEnv = $null
     }
 }
@@ -34,7 +34,7 @@ if (-not $fnmEnv) {
     $fnmEnv = fnm env --use-on-cd --shell powershell
     # fnm env sets PATH to a full value. The cache keeps only the multishell
     # folder, put in front of whatever PATH a later call starts with.
-    if ($EnvCache -and (($fnmEnv -join "`n") -match $multishellLine)) {
+    if ($EnvCache -and (($fnmEnv -join "`n") -match $multishellPattern)) {
         $fnmEnv = @("`$env:PATH = `"$($Matches[1])$([IO.Path]::PathSeparator)`" + `$env:PATH") +
             ($fnmEnv | Where-Object { $_ -notmatch '^\$env:PATH = ' })
         # Two first calls can race to write it; either copy is fine.
