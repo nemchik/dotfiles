@@ -23,8 +23,9 @@ if command -v fnm >/dev/null 2>&1; then
   # npm comes from corepack, which follows devEngines.packageManager. Once per
   # Node install; Node 25+ no longer bundles corepack, so install it first.
   if ! grep -q corepack "$(command -v npm)" 2>/dev/null; then
-    command -v corepack >/dev/null 2>&1 || npm install --global corepack >/dev/null 2>&1 ||
-      echo "fnmrc: could not install corepack for Node $(node -v); npm stays at the bundled version." >&2
+    command -v corepack >/dev/null 2>&1 || npm install --global corepack >/dev/null 2>&1 || true
     corepack enable npm >/dev/null 2>&1 || true
+    grep -q corepack "$(command -v npm)" 2>/dev/null ||
+      echo "fnmrc: could not set up corepack's npm for Node $(node -v 2>/dev/null); npm stays at the bundled version." >&2
   fi
 fi

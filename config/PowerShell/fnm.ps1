@@ -6,7 +6,8 @@
 #
 # -EnvCache: a file that keeps this session's fnm env. The hook passes one per
 # Claude session, so its calls share one fnm_multishells folder instead of
-# creating a new one per call.
+# creating a new one per call. Passing it also marks a hook call, which skips
+# the slow write of the variables as Windows user variables (the profile does it).
 param([string]$EnvCache)
 
 if (-not (Get-Command fnm -ErrorAction SilentlyContinue)) { return }
@@ -23,11 +24,12 @@ foreach ($name in $fnmVars.Keys) {
     if (-not $EnvCache) { [Environment]::SetEnvironmentVariable($name, $fnmVars[$name], "User") }
 }
 
+$multishellLine = '\$env:FNM_MULTISHELL_PATH = "(.+)"'
 $fnmEnv = $null
 if ($EnvCache -and (Test-Path -LiteralPath $EnvCache)) {
     $fnmEnv = Get-Content -LiteralPath $EnvCache
     # Rebuild the cache if its multishell folder has been cleaned up.
-    if (-not ((($fnmEnv -join "`n") -match '\$env:FNM_MULTISHELL_PATH = "(.+)"') -and (Test-Path -LiteralPath $Matches[1]))) {
+    if (-not ((($fnmEnv -join "`n") -match $multishellLine) -and (Test-Path -LiteralPath $Matches[1]))) {
         $fnmEnv = $null
     }
 }
@@ -35,7 +37,7 @@ if (-not $fnmEnv) {
     $fnmEnv = fnm env --use-on-cd --shell powershell
     # fnm env sets PATH to a full value. The cache keeps only the multishell
     # folder, put in front of whatever PATH a later call starts with.
-    if ($EnvCache -and (($fnmEnv -join "`n") -match '\$env:FNM_MULTISHELL_PATH = "(.+)"')) {
+    if ($EnvCache -and (($fnmEnv -join "`n") -match $multishellLine)) {
         $fnmEnv = @("`$env:PATH = `"$($Matches[1])$([IO.Path]::PathSeparator)`" + `$env:PATH") +
             ($fnmEnv | Where-Object { $_ -notmatch '^\$env:PATH = ' })
         # Two first calls can race to write it; either copy is fine.
@@ -51,13 +53,18 @@ fnm use --silent-if-unchanged *> $null
 
 # npm comes from corepack, which follows devEngines.packageManager. Once per
 # Node install; Node 25+ no longer bundles corepack, so install it first.
-$npm = (Get-Command npm -ErrorAction SilentlyContinue).Source
-if (-not ($npm -and (Select-String -Quiet -SimpleMatch corepack -LiteralPath $npm))) {
-    if (-not (Get-Command corepack -ErrorAction SilentlyContinue)) {
-        npm install --global corepack *> $null
-        if ($LASTEXITCODE -ne 0) { Write-Warning "fnm.ps1: could not install corepack for Node $(node -v); npm stays at the bundled version." }
+$isCorepackNpm = {
+    $npm = (Get-Command npm -ErrorAction SilentlyContinue).Source
+    $npm -and (Select-String -Quiet -SimpleMatch corepack -LiteralPath $npm)
+}
+if (-not (& $isCorepackNpm)) {
+    # A missing command errors before *> $null applies, so check first.
+    $has = { param($name) [bool](Get-Command $name -ErrorAction SilentlyContinue) }
+    if (-not (& $has corepack) -and (& $has npm)) { npm install --global corepack *> $null }
+    if (& $has corepack) { corepack enable npm *> $null }
+    if (-not (& $isCorepackNpm)) {
+        Write-Warning "fnm.ps1: could not set up corepack's npm for Node $(node -v 2> $null); npm stays at the bundled version."
     }
-    corepack enable npm *> $null
 }
 
 # Don't hand fnm's exit codes to whatever runs next (the hook's command).
