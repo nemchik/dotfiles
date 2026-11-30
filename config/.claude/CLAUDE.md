@@ -10,4 +10,4 @@
 
 ## Skills only I can start
 
-Skills marked `disable-model-invocation: true` (`grill-with-docs`, `wayfinder`, `implement`, `retro` and others) are installed but missing from your skill list. When I name a skill you can't see, look under `~/.claude/plugins/cache/` and `~/.claude/skills/` before calling it missing. If it's there, tell me to type `/<name>` at the start of a new message: a command inside pasted text or mid-sentence doesn't run. A hand-off prompt you write for a skill puts the command on the first line on its own, then the text for me to paste after it.
+Skills marked `disable-model-invocation: true` (`grill-with-docs`, `wayfinder`, `implement`, `retro` and others) are installed but missing from your skill list. When I name a skill you can't see, look under `~/.claude/plugins/cache/` and `~/.claude/skills/` for that name or a close one (`/merge` means `merged`) before calling it missing. If it's there, tell me to type `/<name>` at the start of a new message: a command inside pasted text or mid-sentence doesn't run. A hand-off prompt you write for a skill puts the command on the first line on its own, then the text for me to paste after it.

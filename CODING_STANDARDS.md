@@ -11,6 +11,6 @@ The scripts stay small and uniform: every linked item goes through the same code
 - **The scripts read no config files and take no new flags.** Data lives in the arrays at the top of each script; the menu and arguments stay as they are.
 - **Keep each script close to its original size and shape.** A new function or a growth of more than a few lines needs a one-line reason in the PR body; flag one without a reason as Speculative Generality.
 
-## Claude Code's own environment (`config/.claude/hooks/`, `config/.claude/settings.json`, anything `.bashrc` puts in the Bash tool's snapshot)
+## How the agent's own tools run (`config/.claude/hooks/`, `config/.claude/settings.json`, anything `.bashrc` puts in the Bash tool's snapshot)
 
-- **Evidence comes from a new Claude Code session**, as flow.md's "Evidence comes from the real thing" asks. Here a stand-in check is easy to mistake for a real one: the Bash snapshot keeps PATH but drops the other exported variables, and `CLAUDE_ENV_FILE` loses its backslashes, neither of which shows when you source the files by hand. Flag Evidence that only sourced or replayed the files as simulated.
+- **The only real check here is a new Claude Code session**, for flow.md's "Evidence comes from the real thing". The Bash snapshot keeps PATH but drops the other exported variables, and `CLAUDE_ENV_FILE` loses its backslashes; neither shows when you source the files, or run the hook, by hand. A main claim backed only that way is simulated, and blocks the PR.
