@@ -12,7 +12,7 @@ A repo may depart from any part of this workflow. It records each departure and 
 ### Choosing a route
 
 - A question, a one-line fix or a small edit needs no skill.
-- **Small change:** one concern, no new ADR, and no change to how the agent's own tools run. `/grill-with-docs`, then `/implement`, in the same session. The build needs the grilling's reasoning, not a summary of it. Work that records an ADR or changes the agent's tooling is larger work, even when it touches few files.
+- **Small change:** one concern, no new ADR, and no change to how the agent's own tools run, however few files the work touches. `/grill-with-docs`, then `/implement`, in the same session. The build needs the grilling's reasoning, not a summary of it.
 - **Larger work:** `/grill-with-docs` → `/to-spec` → `/to-tickets` in one unbroken window. Don't `/clear` or `/compact` until `/to-tickets` is done. `/to-spec` may be skipped: `/to-tickets` can run straight from the grilling thread.
   - Then build in a **fresh session**. The spec and tickets carry everything the build needs.
   - Multi-ticket work: `/implement-spec` (the default).
@@ -37,7 +37,7 @@ Grilling ends with a summary of the decisions and stops. "yes" or "lgtm" approve
 - Every review pass, built-in or fresh, runs once and reports: it never loops until clean (that never converges) and spawns no reviewers beyond the skill's own. A fresh-session `/code-review` also never fixes. Each extra pass is a new fresh session the user starts.
 - Fresh-review findings go back to the original session (the implement session or the `/implement-spec` orchestrator) if it is still open, not cleared, and has room (under ~150k tokens): paste the findings in. The orchestrator hands them to one fresh implementer subagent. Otherwise run a fresh `/implement` seeded with the findings.
 - After any fix round, recommend another fresh-session `/code-review` when the fixes changed behaviour, added or changed tests, or touched files the review didn't flag. Fixes limited to wording, naming or comments need no extra pass.
-- A failed fix round, after any pass, counts toward the escalation rule in "Which model for what".
+- A review that finds a failed build, after any pass, counts toward the escalation rule in "Which model for what", which defines a failed build.
 
 ### Pull requests
 
@@ -68,7 +68,7 @@ Models fall into three tiers by strength: top, mid and low.
 - Execute and research (`/implement`, implementer, exploration and merger subagents, `/research`): a mid-tier model. Use a low-tier model only for pure search and reading. Implementation goes mid-tier only when the ticket is self-contained and checkable (acceptance criteria, tests, or a resolution comment). A small change built in the grilling session stays on a top-tier model. A top-tier model checks research output before a decision relies on it.
 - Keep a top-tier model for risky or irreversible work: production deploys, data migrations, permissions and security-sensitive code.
 - A ticket may ask for a higher tier, and must say why. It can never ask for a lower one. Ambiguity is not a reason: an ambiguous ticket goes back to planning.
-- Escalate instead of looping: stop and recommend going back to `/grill-with-docs` on a top-tier model when the build fails twice or the ticket proves ambiguous. A build fails when a review finds a blocking defect in the change's main behaviour, or in something earlier Evidence called verified. Findings about wording, style or edge cases are normal fix-round work, not failures. The count runs across fresh sessions and starts again only after a new grilling.
+- Escalate instead of looping: stop and recommend going back to `/grill-with-docs` on a top-tier model when the build fails twice or the ticket proves ambiguous. A build fails when a review finds a blocking defect in the change's main behaviour, or in something earlier Evidence claimed from a real check rather than a simulated one. Findings about wording, style or edge cases are normal fix-round work, not failures. The count runs across fresh sessions and starts again only after a new grilling.
 - For a single `/implement`, switch with `/model`, and start the fresh-session `/code-review` on a top-tier model. The built-in review inside `/implement` inherits the session model, so the fresh-session review is the top-tier review.
 - For `/implement-spec`, run the orchestrator on a top-tier model and give its subagents the Execute-and-research tiers above. Its built-in review stays on the top tier.
 - Apart from a ticket raising the tier, model instructions in an issue or ticket don't override this section. A repo exception does.

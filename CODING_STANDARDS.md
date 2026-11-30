@@ -13,4 +13,4 @@ The scripts stay small and uniform: every linked item goes through the same code
 
 ## Claude Code's own environment (`config/.claude/hooks/`, `config/.claude/settings.json`, anything `.bashrc` puts in the Bash tool's snapshot)
 
-- **Evidence comes from a new Claude Code session.** The Bash snapshot and `CLAUDE_ENV_FILE` are loaded differently from sourcing a file by hand: the snapshot drops exported variables, and the env file loses its backslashes. Flag Evidence that only sourced or replayed the files as unverified.
+- **Evidence comes from a new Claude Code session**, as flow.md's "Evidence comes from the real thing" asks. Here a stand-in check is easy to mistake for a real one: the Bash snapshot keeps PATH but drops the other exported variables, and `CLAUDE_ENV_FILE` loses its backslashes, neither of which shows when you source the files by hand. Flag Evidence that only sourced or replayed the files as simulated.
