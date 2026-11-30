@@ -5,9 +5,9 @@ Repos pin Node and npm exactly in `devEngines` (`runtime` with `onFail: error`, 
 fnm setup now lives in one POSIX file, `config/.fnmrc` (linked to `~/.fnmrc`), and one PowerShell file, `config/PowerShell/fnm.ps1`. Each sets the fnm variables, evaluates `fnm env --use-on-cd` unchanged, switches to the starting folder's version with `--install-if-missing`, and makes sure the active Node's `npm` is corepack's shim.
 
 - **Bash tool:** Claude Code sources `~/.bashrc` in a non-interactive shell and keeps the aliases, functions and variables it defines. `.bashrc` sources `~/.fnmrc` above its interactive check, so the snapshot carries fnm's `cd` alias and PATH.
-- **PowerShell tool:** it runs `pwsh -NoProfile`, and nothing makes it load a profile. A PreToolUse hook (`config/.claude/hooks/fnm-powershell.sh`) prepends a line that dot-sources `fnm.ps1` with a per-session env cache, so a session reuses one `fnm_multishells` folder.
+- **PowerShell tool:** it runs `pwsh -NoProfile`, and nothing makes it load a profile. A PreToolUse hook (`config/.claude/hooks/fnm-powershell.sh`) prepends a line that runs `fnm.ps1` with a per-session env cache, so a session reuses one `fnm_multishells` folder.
 - **Git hooks:** `~/.lefthookrc` and `~/.config/husky/init.sh` only source `~/.fnmrc`.
-- **npm:** fnm installs the npm bundled with each Node (npm 11 on Node 24), and npm cannot switch itself. Corepack's `npm` shim (`corepack enable npm`) follows `devEngines.packageManager` per project. Node 25 and later don't bundle corepack, so the setup runs `npm install --global corepack` first when it is missing.
+- **npm:** fnm installs the npm bundled with each Node (npm 11 on Node 24), and npm cannot switch itself. Corepack's `npm` shim (`corepack enable npm`) follows `devEngines.packageManager` per project. Node 25 and later don't bundle corepack, so the setup runs `npm install --global corepack` first when it is missing. `COREPACK_ENABLE_DOWNLOAD_PROMPT=0` stops corepack asking before it downloads an npm version, which a tool without a terminal could not answer.
 
 ## Considered Options
 
@@ -24,5 +24,7 @@ fnm setup now lives in one POSIX file, `config/.fnmrc` (linked to `~/.fnmrc`), a
 - The corepack npm step runs when a shell starts, not on `cd`. A `cd` to an installed Node that never had `corepack enable npm` keeps its bundled npm until a shell starts there: the next PowerShell call, or the next Bash session.
 - A session's PowerShell calls share one `fnm_multishells` folder, so parallel calls in different repos can switch Node under each other.
 - The PowerShell hook needs `jq`; without it, PowerShell commands run on the default Node.
-- `settings.json` is tracked, so changes Claude Code writes to it show up as diffs.
+- `settings.json` is tracked for the hook, so the personal preferences in it (model, plugins, theme, notifications) are tracked too, and changes Claude Code writes to it show up as diffs.
+- Claude Code matches permission rules against the rewritten PowerShell command, which starts with the fnm line, so a prefix rule such as `PowerShell(git status:*)` may no longer match.
+- If installing corepack fails, the setup warns and tries again at the next shell start or PowerShell call.
 - The per-session cache files (`claude-fnm-<session>.ps1` in the temp folder) and their `fnm_multishells` folders are not cleaned up.

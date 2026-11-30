@@ -9,7 +9,7 @@ Invoke-Expression (&starship init powershell)
 Enable-TransientPrompt
 
 # fnm
-. (Join-Path $PSScriptRoot "fnm.ps1")
+& (Join-Path $PSScriptRoot "fnm.ps1")
 &fnm completions | Out-String | Invoke-Expression
 
 # Terminal-Icons
