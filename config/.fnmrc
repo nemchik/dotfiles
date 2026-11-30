@@ -2,7 +2,9 @@
 # fnm setup shared by ~/.bashrc, ~/.lefthookrc and ~/.config/husky/init.sh.
 # .bashrc sources it before its interactive check, so non-interactive shells
 # (Claude Code's Bash tool, git hooks) get the same Node as a terminal.
-# The PowerShell twin is config/PowerShell/fnm.ps1.
+# The PowerShell twin is config/PowerShell/fnm.ps1. Claude Code's Bash tool
+# gets these variables from ~/.claude/hooks/fnm-bash.sh, which lists the
+# non-FNM_ exports by name, so update it when adding one.
 
 # From fnm's installer: put a script-installed fnm on PATH.
 FNM_PATH="${HOME}/.local/share/fnm"
