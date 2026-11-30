@@ -11,14 +11,14 @@ param([string]$EnvCache)
 
 if (-not (Get-Command fnm -ErrorAction SilentlyContinue)) { return }
 
-$fnmVars = @{
+$sharedVars = @{
     FNM_COREPACK_ENABLED            = "true"
     FNM_RESOLVE_ENGINES             = "true"
     FNM_VERSION_FILE_STRATEGY       = "recursive"
     COREPACK_ENABLE_DOWNLOAD_PROMPT = "0"
 }
-foreach ($name in $fnmVars.Keys) {
-    Set-Item -Path "env:$name" -Value $fnmVars[$name]
+foreach ($name in $sharedVars.Keys) {
+    Set-Item -Path "env:$name" -Value $sharedVars[$name]
 }
 
 $multishellLine = '\$env:FNM_MULTISHELL_PATH = "(.+)"'

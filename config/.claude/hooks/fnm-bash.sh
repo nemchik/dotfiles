@@ -19,10 +19,15 @@ command -v fnm >/dev/null 2>&1 || exit 0
 
 {
     # Keep in step with the exports in ~/.fnmrc.
+    # Claude Code drops backslashes when it loads the file, even escaped ones, so
+    # write Windows paths with forward slashes and quote with single quotes.
     for name in $(compgen -e | grep '^FNM_') COREPACK_ENABLE_DOWNLOAD_PROMPT; do
-        printf 'export %s=%q\n' "${name}" "${!name}"
+        value="${!name}"
+        if [[ "${value}" == *\\* ]] && command -v cygpath >/dev/null 2>&1; then
+            value="$(cygpath -m "${value}")"
+        fi
+        printf "export %s='%s'\n" "${name}" "${value}"
     done
     # What ~/.fnmrc put in front of PATH: this multishell and a script-installed fnm.
-    # shellcheck disable=SC2016 # ${PATH} expands when the file is sourced.
-    printf 'export PATH=%q"${PATH}"\n' "${PATH%"${path_before}"}"
+    printf "export PATH='%s'\"\${PATH}\"\n" "${PATH%"${path_before}"}"
 } >>"${CLAUDE_ENV_FILE}"
