@@ -1,6 +1,7 @@
 # Allowlist. ~/.claude is linked to this folder, so everything Claude Code
-# writes at runtime (projects, history, credentials, plugins, settings, caches)
-# lands here. Ignore everything, then un-ignore only what this repo owns.
+# writes at runtime (projects, history, credentials, plugins, caches) lands
+# here. Ignore everything, then un-ignore only what this repo owns.
+# settings.json is tracked, so its runtime changes show up as diffs.
 # Patterns are anchored with a leading slash so they match only at this level.
 *
 
@@ -8,6 +9,12 @@
 !/CLAUDE.md
 !/flow.md
 !/README.md
+!/settings.json
+
+# Own hooks.
+!/hooks/
+!/hooks/fnm-bash.sh
+!/hooks/fnm-powershell.sh
 
 # Own skills only. Third-party skills installed into skills/ stay ignored.
 !/skills/

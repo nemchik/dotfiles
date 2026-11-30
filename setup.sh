@@ -8,6 +8,7 @@ declare -a common_packages=(
     golang
     grep
     htop
+    jq
     ncdu
     rsync
     sed
@@ -26,6 +27,7 @@ declare -a config_dirs=(
 declare -a home_files=(
     ".bashrc"
     ".claude"
+    ".fnmrc"
     ".lefthookrc"
     ".profile"
 )

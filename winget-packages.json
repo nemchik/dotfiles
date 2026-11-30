@@ -37,6 +37,9 @@
           "PackageIdentifier": "hadolint.hadolint"
         },
         {
+          "PackageIdentifier": "jqlang.jq"
+        },
+        {
           "PackageIdentifier": "koalaman.shellcheck"
         },
         {

@@ -1,0 +1,33 @@
+# shellcheck shell=sh
+# fnm setup shared by ~/.bashrc, ~/.lefthookrc and ~/.config/husky/init.sh.
+# .bashrc sources it before its interactive check, so non-interactive shells
+# (Claude Code's Bash tool, git hooks) get the same Node as a terminal.
+# The PowerShell twin is config/PowerShell/fnm.ps1. Claude Code's Bash tool
+# gets these variables from ~/.claude/hooks/fnm-bash.sh, which lists the
+# non-FNM_ exports by name, so update it when adding one.
+
+# From fnm's installer: put a script-installed fnm on PATH.
+FNM_PATH="${HOME}/.local/share/fnm"
+if [ -d "${FNM_PATH}" ]; then
+  export PATH="${FNM_PATH}:${PATH}"
+fi
+
+if command -v fnm >/dev/null 2>&1; then
+  export FNM_COREPACK_ENABLED="true"
+  export FNM_RESOLVE_ENGINES="true"
+  export FNM_VERSION_FILE_STRATEGY="recursive"
+  export COREPACK_ENABLE_DOWNLOAD_PROMPT="0"
+  eval "$(fnm env --use-on-cd || true)"
+  # use-on-cd only fires on cd, so also switch for a shell that starts in a repo.
+  fnm use --install-if-missing --silent-if-unchanged >/dev/null 2>&1 || true
+  # A fresh install is only picked up by the next call, so switch again.
+  fnm use --silent-if-unchanged >/dev/null 2>&1 || true
+  # npm comes from corepack, which follows devEngines.packageManager. Once per
+  # Node install; Node 25+ no longer bundles corepack, so install it first.
+  if ! grep -q corepack "$(command -v npm)" 2>/dev/null; then
+    command -v corepack >/dev/null 2>&1 || npm install --global corepack >/dev/null 2>&1 || true
+    corepack enable npm >/dev/null 2>&1 || true
+    grep -q corepack "$(command -v npm)" 2>/dev/null ||
+      echo "fnmrc: could not set up corepack's npm for Node $(node -v 2>/dev/null); npm stays at the bundled version." >&2
+  fi
+fi
