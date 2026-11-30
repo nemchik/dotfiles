@@ -21,5 +21,8 @@ fnm setup now lives in one POSIX file, `config/.fnmrc` (linked to `~/.fnmrc`), a
 - In Claude's tools, `cd` into a repo whose Node isn't installed fails with fnm's error (no prompt without a terminal); `fnm install` fixes it. A terminal prompts instead.
 - Commands that target another folder without changing into it (`git -C`, `npm --prefix`) use the current folder's Node.
 - In PowerShell only `cd` switches; `Set-Location` and `Push-Location` don't.
+- The corepack npm step runs when a shell starts, not on `cd`. A `cd` to an installed Node that never had `corepack enable npm` keeps its bundled npm until a shell starts there: the next PowerShell call, or the next Bash session.
+- A session's PowerShell calls share one `fnm_multishells` folder, so parallel calls in different repos can switch Node under each other.
+- The PowerShell hook needs `jq`; without it, PowerShell commands run on the default Node.
 - `settings.json` is tracked, so changes Claude Code writes to it show up as diffs.
 - The per-session cache files (`claude-fnm-<session>.ps1` in the temp folder) and their `fnm_multishells` folders are not cleaned up.

@@ -8,25 +8,31 @@ param([string]$EnvCache)
 
 if (-not (Get-Command fnm -ErrorAction SilentlyContinue)) { return }
 
-$env:FNM_COREPACK_ENABLED = "true"
-$env:FNM_RESOLVE_ENGINES = "true"
-$env:FNM_VERSION_FILE_STRATEGY = "recursive"
-$env:COREPACK_ENABLE_DOWNLOAD_PROMPT = "0"
-
-if (-not $EnvCache) {
-    $fnmEnv = fnm env --use-on-cd --shell powershell
+$fnmVars = @{
+    FNM_COREPACK_ENABLED            = "true"
+    FNM_RESOLVE_ENGINES             = "true"
+    FNM_VERSION_FILE_STRATEGY       = "recursive"
+    COREPACK_ENABLE_DOWNLOAD_PROMPT = "0"
 }
-elseif (Test-Path -LiteralPath $EnvCache) {
+foreach ($name in $fnmVars.Keys) {
+    Set-Item -Path "env:$name" -Value $fnmVars[$name]
+    # The profile also keeps them as user variables; the hook skips the slow registry write.
+    if (-not $EnvCache) { [Environment]::SetEnvironmentVariable($name, $fnmVars[$name], "User") }
+}
+
+if ($EnvCache -and (Test-Path -LiteralPath $EnvCache)) {
     $fnmEnv = Get-Content -LiteralPath $EnvCache
 }
 else {
+    $fnmEnv = fnm env --use-on-cd --shell powershell
     # fnm env sets PATH to a full value. The cache keeps only the multishell
     # folder, put in front of whatever PATH a later call starts with.
-    $fnmEnv = fnm env --use-on-cd --shell powershell
-    $multishell = ($fnmEnv | Select-String '^\$env:FNM_MULTISHELL_PATH = "(.+)"').Matches[0].Groups[1].Value
-    $fnmEnv = @("`$env:PATH = `"$multishell$([IO.Path]::PathSeparator)`" + `$env:PATH") +
-        ($fnmEnv | Where-Object { $_ -notmatch '^\$env:PATH = ' })
-    Set-Content -LiteralPath $EnvCache -Value $fnmEnv
+    if ($EnvCache -and (($fnmEnv -join "`n") -match '\$env:FNM_MULTISHELL_PATH = "(.+)"')) {
+        $fnmEnv = @("`$env:PATH = `"$($Matches[1])$([IO.Path]::PathSeparator)`" + `$env:PATH") +
+            ($fnmEnv | Where-Object { $_ -notmatch '^\$env:PATH = ' })
+        # Two first calls can race to write it; either copy is fine.
+        try { Set-Content -LiteralPath $EnvCache -Value $fnmEnv -ErrorAction Stop } catch { }
+    }
 }
 $fnmEnv | Out-String | Invoke-Expression
 
