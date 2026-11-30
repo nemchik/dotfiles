@@ -9,6 +9,8 @@ Run as yourself, never as root or administrator.
 
 Close Claude Code before the first setup on a machine, because `~/.claude` gets merged and linked.
 
+Setup installs `jq` (winget on Windows, the package manager elsewhere). Claude Code's PowerShell hook needs it to give that tool each repo's Node; see [docs/adr/0002](docs/adr/0002-node-version-in-claude-code-tools.md).
+
 ## Links
 
 Setup links each item in `config/` into your home folder (`config_dirs` go to `~/.config`). When the destination already exists, setup:

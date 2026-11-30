@@ -1,6 +1,16 @@
 {
   "model": "opus[1m]",
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/fnm-bash.sh"
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "PowerShell",

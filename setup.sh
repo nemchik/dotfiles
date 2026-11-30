@@ -8,6 +8,7 @@ declare -a common_packages=(
     golang
     grep
     htop
+    jq
     ncdu
     rsync
     sed

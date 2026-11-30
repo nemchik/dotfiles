@@ -6,8 +6,7 @@
 #
 # -EnvCache: a file that keeps this session's fnm env. The hook passes one per
 # Claude session, so its calls share one fnm_multishells folder instead of
-# creating a new one per call. Passing it also marks a hook call, which skips
-# the slow write of the variables as Windows user variables (the profile does it).
+# creating a new one per call.
 param([string]$EnvCache)
 
 if (-not (Get-Command fnm -ErrorAction SilentlyContinue)) { return }
@@ -20,8 +19,6 @@ $fnmVars = @{
 }
 foreach ($name in $fnmVars.Keys) {
     Set-Item -Path "env:$name" -Value $fnmVars[$name]
-    # The profile also keeps them as user variables; the hook skips the slow registry write.
-    if (-not $EnvCache) { [Environment]::SetEnvironmentVariable($name, $fnmVars[$name], "User") }
 }
 
 $multishellLine = '\$env:FNM_MULTISHELL_PATH = "(.+)"'
@@ -59,9 +56,9 @@ $isCorepackNpm = {
 }
 if (-not (& $isCorepackNpm)) {
     # A missing command errors before *> $null applies, so check first.
-    $has = { param($name) [bool](Get-Command $name -ErrorAction SilentlyContinue) }
-    if (-not (& $has corepack) -and (& $has npm)) { npm install --global corepack *> $null }
-    if (& $has corepack) { corepack enable npm *> $null }
+    $hasCommand = { param($name) [bool](Get-Command $name -ErrorAction SilentlyContinue) }
+    if (-not (& $hasCommand corepack) -and (& $hasCommand npm)) { npm install --global corepack *> $null }
+    if (& $hasCommand corepack) { corepack enable npm *> $null }
     if (-not (& $isCorepackNpm)) {
         Write-Warning "fnm.ps1: could not set up corepack's npm for Node $(node -v 2> $null); npm stays at the bundled version."
     }

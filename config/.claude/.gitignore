@@ -13,6 +13,7 @@
 
 # Own hooks.
 !/hooks/
+!/hooks/fnm-bash.sh
 !/hooks/fnm-powershell.sh
 
 # Own skills only. Third-party skills installed into skills/ stay ignored.

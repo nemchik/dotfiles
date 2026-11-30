@@ -2,16 +2,17 @@
 
 Repos pin Node and npm exactly in `devEngines` (`runtime` with `onFail: error`, `packageManager` with `onFail: warn`) and keep a matching `.nvmrc`. Claude Code's Bash and PowerShell tools kept running the fnm default Node, because neither loads the shell setup a terminal does, so npm refused to run.
 
-fnm setup now lives in one POSIX file, `config/.fnmrc` (linked to `~/.fnmrc`), and one PowerShell file, `config/PowerShell/fnm.ps1`. Each sets the fnm variables (the PowerShell profile also keeps them as Windows user variables), evaluates `fnm env --use-on-cd` with fnm's `cd` hook as shipped, switches to the starting folder's version with `--install-if-missing`, and makes sure the active Node's `npm` is corepack's shim.
+fnm setup now lives in one POSIX file, `config/.fnmrc` (linked to `~/.fnmrc`), and one PowerShell file, `config/PowerShell/fnm.ps1`. Each sets the fnm variables for the current shell only, evaluates `fnm env --use-on-cd` with fnm's `cd` hook as shipped, switches to the starting folder's version with `--install-if-missing`, and makes sure the active Node's `npm` is corepack's shim.
 
-- **Bash tool:** Claude Code sources `~/.bashrc` in a non-interactive shell and keeps the aliases, functions and variables it defines. `.bashrc` sources `~/.fnmrc` above its interactive check, so the snapshot carries fnm's `cd` alias and PATH.
+- **Bash tool:** Claude Code sources `~/.bashrc` in a non-interactive shell and snapshots the result, but the snapshot keeps only functions, aliases and PATH and drops every other exported variable. `.bashrc` sources `~/.fnmrc` above its interactive check, so the snapshot carries fnm's `cd` alias and function. Without `FNM_MULTISHELL_PATH` that alias fails on every `cd`, so a SessionStart hook (`config/.claude/hooks/fnm-bash.sh`) sources `~/.fnmrc` in the session's start folder and appends to `CLAUDE_ENV_FILE`, which Claude Code sources before each Bash command: exports of the `FNM_*` variables and `COREPACK_ENABLE_DOWNLOAD_PROMPT`, and a PATH prefix for that same multishell folder. A session's Bash calls share that one folder, and fnm's `cd` hook switches it.
 - **PowerShell tool:** it runs `pwsh -NoProfile`, and nothing makes it load a profile. A PreToolUse hook (`config/.claude/hooks/fnm-powershell.sh`) prepends a line that runs `fnm.ps1` with a per-session env cache, so a session reuses one `fnm_multishells` folder. fnm's PowerShell output sets PATH to a full value, so the cache replaces that line with one that puts the multishell folder in front of each call's own PATH.
 - **Git hooks:** `~/.lefthookrc` and `~/.config/husky/init.sh` only source `~/.fnmrc`.
 - **npm:** fnm installs the npm bundled with each Node (npm 11 on Node 24), and npm cannot switch itself. Corepack's `npm` shim (`corepack enable npm`) follows `devEngines.packageManager` per project. Node 25 and later don't bundle corepack, so the setup runs `npm install --global corepack` first when it is missing. `COREPACK_ENABLE_DOWNLOAD_PROMPT=0` stops corepack asking before it downloads an npm version, which a tool without a terminal could not answer.
 
 ## Considered Options
 
-- **`CLAUDE_ENV_FILE` from a SessionStart hook:** works for Bash, but PowerShell receives only plain assignments, and on Windows none whose value contains `/` or `\`, so PATH cannot reach it. It also switched Node once per session, not on `cd`.
+- **`CLAUDE_ENV_FILE` for PowerShell:** PowerShell receives only plain assignments, and on Windows none whose value contains `/` or `\`, so neither PATH nor `FNM_MULTISHELL_PATH` can reach it. Bash uses it (above), alongside fnm's `cd` alias from the snapshot, so Node still switches on `cd`.
+- **Writing the fnm variables as Windows user variables** from the PowerShell profile: every process started afterwards inherits them, though only shells that run the fnm setup use them, and that setup already sets them for itself. The registry write also slowed each profile load.
 - **Turning off the PowerShell tool** (`CLAUDE_CODE_USE_POWERSHELL_TOOL=0`): no hook needed, but loses the tool.
 - **Own `cd` functions with `--install-if-missing`:** fnm has no environment variable for it. fnm's hook is used as shipped instead.
 - **`npm install --global npm@x` into each Node install:** two repos on the same Node can pin different npm versions.
@@ -22,9 +23,11 @@ fnm setup now lives in one POSIX file, `config/.fnmrc` (linked to `~/.fnmrc`), a
 - Commands that target another folder without changing into it (`git -C`, `npm --prefix`) use the current folder's Node.
 - In PowerShell only `cd` switches; `Set-Location` and `Push-Location` don't.
 - The corepack npm step runs when a shell starts, not on `cd`. A `cd` to an installed Node that never had `corepack enable npm` keeps its bundled npm until a shell starts there: the next PowerShell call, or the next Bash session.
-- A session's PowerShell calls share one `fnm_multishells` folder, so parallel calls in different repos can switch Node under each other.
+- A session's PowerShell calls share one `fnm_multishells` folder, and so do its Bash calls, so parallel calls in different repos can switch Node under each other.
+- A Bash session starts on the Node of the folder Claude Code started in. The env file is written once per SessionStart (start, resume, `/clear`, compaction), so Bash's corepack npm step also runs only then.
+- The Bash hook writes nothing without `CLAUDE_ENV_FILE`, `~/.fnmrc` or fnm, and the Bash tool then runs the snapshot's PATH, whose fnm `cd` alias fails.
 - The PowerShell hook needs `jq`; without it, PowerShell commands run on the default Node.
 - `settings.json` is tracked for the hook, so the personal preferences in it (model, plugins, theme, notifications) are tracked too, and changes Claude Code writes to it show up as diffs.
 - Claude Code matches permission rules against the rewritten PowerShell command, which starts with the fnm line, so a prefix rule such as `PowerShell(git status:*)` may no longer match.
 - If corepack's npm can't be set up (installing corepack or `corepack enable npm` fails), the setup warns and tries again at the next shell start or PowerShell call.
-- The per-session cache files (`claude-fnm-<session>.ps1` in the temp folder) and their `fnm_multishells` folders are not cleaned up.
+- The per-session cache files (`claude-fnm-<session>.ps1` in the temp folder) and the `fnm_multishells` folders of both hooks are not cleaned up.
