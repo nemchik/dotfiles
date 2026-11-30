@@ -6,6 +6,7 @@ $config_dirs = @(
 $home_files = @(
     ".bashrc",
     ".claude",
+    ".fnmrc",
     ".lefthookrc",
     ".profile"
 )

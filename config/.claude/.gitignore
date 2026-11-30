@@ -8,6 +8,11 @@
 !/CLAUDE.md
 !/flow.md
 !/README.md
+!/settings.json
+
+# Own hooks.
+!/hooks/
+!/hooks/fnm-powershell.sh
 
 # Own skills only. Third-party skills installed into skills/ stay ignored.
 !/skills/

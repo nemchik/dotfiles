@@ -26,6 +26,7 @@ declare -a config_dirs=(
 declare -a home_files=(
     ".bashrc"
     ".claude"
+    ".fnmrc"
     ".lefthookrc"
     ".profile"
 )

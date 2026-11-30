@@ -1,0 +1,25 @@
+# Claude Code's tools get Node from shared fnm files, and npm from corepack
+
+Repos pin Node and npm exactly in `devEngines` (`runtime` with `onFail: error`, `packageManager` with `onFail: warn`) and keep a matching `.nvmrc`. Claude Code's Bash and PowerShell tools kept running the fnm default Node, because neither loads the shell setup a terminal does, so npm refused to run.
+
+fnm setup now lives in one POSIX file, `config/.fnmrc` (linked to `~/.fnmrc`), and one PowerShell file, `config/PowerShell/fnm.ps1`. Each sets the fnm variables, evaluates `fnm env --use-on-cd` unchanged, switches to the starting folder's version with `--install-if-missing`, and makes sure the active Node's `npm` is corepack's shim.
+
+- **Bash tool:** Claude Code sources `~/.bashrc` in a non-interactive shell and keeps the aliases, functions and variables it defines. `.bashrc` sources `~/.fnmrc` above its interactive check, so the snapshot carries fnm's `cd` alias and PATH.
+- **PowerShell tool:** it runs `pwsh -NoProfile`, and nothing makes it load a profile. A PreToolUse hook (`config/.claude/hooks/fnm-powershell.sh`) prepends a line that dot-sources `fnm.ps1` with a per-session env cache, so a session reuses one `fnm_multishells` folder.
+- **Git hooks:** `~/.lefthookrc` and `~/.config/husky/init.sh` only source `~/.fnmrc`.
+- **npm:** fnm installs the npm bundled with each Node (npm 11 on Node 24), and npm cannot switch itself. Corepack's `npm` shim (`corepack enable npm`) follows `devEngines.packageManager` per project. Node 25 and later don't bundle corepack, so the setup runs `npm install --global corepack` first when it is missing.
+
+## Considered Options
+
+- **`CLAUDE_ENV_FILE` from a SessionStart hook:** works for Bash, but PowerShell receives only plain assignments, and on Windows none whose value contains `/` or `\`, so PATH cannot reach it. It also switched Node once per session, not on `cd`.
+- **Turning off the PowerShell tool** (`CLAUDE_CODE_USE_POWERSHELL_TOOL=0`): no hook needed, but loses the tool.
+- **Own `cd` functions with `--install-if-missing`:** fnm has no environment variable for it. fnm's hook is used as shipped instead.
+- **`npm install --global npm@x` into each Node install:** two repos on the same Node can pin different npm versions.
+
+## Consequences
+
+- In Claude's tools, `cd` into a repo whose Node isn't installed fails with fnm's error (no prompt without a terminal); `fnm install` fixes it. A terminal prompts instead.
+- Commands that target another folder without changing into it (`git -C`, `npm --prefix`) use the current folder's Node.
+- In PowerShell only `cd` switches; `Set-Location` and `Push-Location` don't.
+- `settings.json` is tracked, so changes Claude Code writes to it show up as diffs.
+- The per-session cache files (`claude-fnm-<session>.ps1` in the temp folder) and their `fnm_multishells` folders are not cleaned up.

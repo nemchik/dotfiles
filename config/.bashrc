@@ -3,6 +3,13 @@
 # see /usr/share/doc/bash/examples/startup-files (in the package bash-doc)
 # for examples
 
+# fnm comes before the interactive check, so non-interactive shells such as
+# Claude Code's Bash tool use the Node version a repo asks for.
+if [[ -f "${HOME}/.fnmrc" ]]; then
+  # shellcheck source=/dev/null
+  . "${HOME}/.fnmrc"
+fi
+
 # If not running interactively, don't do anything
 case $- in
 *i*) ;;
@@ -127,17 +134,7 @@ fi
 # starship
 eval "$(starship init bash || true)"
 
-# fnm
-FNM_PATH="${HOME}/.local/share/fnm"
-if [[ -d "${FNM_PATH}" ]]; then
-  export PATH="${FNM_PATH}:${PATH}"
-  export FNM_COREPACK_ENABLED="true"
-  export FNM_RESOLVE_ENGINES="true"
-  export FNM_VERSION_FILE_STRATEGY="recursive"
-  eval "$(fnm env --use-on-cd || true)"
+# fnm completions (the rest of fnm is set up at the top, from ~/.fnmrc)
+if command -v fnm >/dev/null 2>&1; then
   eval "$(fnm completions || true)"
-  # use-on-cd only fires on cd, so also switch for a shell that starts in a repo (same as ~/.lefthookrc)
-  fnm use --install-if-missing --silent-if-unchanged >/dev/null 2>&1 || true
-  # A fresh install is only picked up by the next call, so switch again.
-  fnm use --silent-if-unchanged >/dev/null 2>&1 || true
 fi
