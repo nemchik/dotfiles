@@ -12,7 +12,7 @@ A repo may depart from any part of this workflow. It records each departure and 
 ### Choosing a route
 
 - A question, a one-line fix or a small edit needs no skill.
-- **Small change:** `/grill-with-docs`, then `/implement`, in the same session. The build needs the grilling's reasoning, not a summary of it.
+- **Small change:** one concern, no new ADR, and no change to how the agent's own tools run. `/grill-with-docs`, then `/implement`, in the same session. The build needs the grilling's reasoning, not a summary of it. Work that records an ADR or changes the agent's tooling is larger work, even when it touches few files.
 - **Larger work:** `/grill-with-docs` → `/to-spec` → `/to-tickets` in one unbroken window. Don't `/clear` or `/compact` until `/to-tickets` is done. `/to-spec` may be skipped: `/to-tickets` can run straight from the grilling thread.
   - Then build in a **fresh session**. The spec and tickets carry everything the build needs.
   - Multi-ticket work: `/implement-spec` (the default).
@@ -30,6 +30,7 @@ Grilling ends with a summary of the decisions and stops. "yes" or "lgtm" approve
 - Every build gets at least two review passes: the **built-in review** the build skill runs itself, then `/code-review` in a fresh session.
   - `/implement`: commit, then run the built-in review. This order overrides the skill's, which reviews before committing. The implement session fixes those findings, commits, and recommends the fresh-session `/code-review`.
   - `/implement-spec`: the built-in review runs as the skill describes, and one fresh implementer subagent fixes its findings. Then the orchestrator recommends the fresh-session `/code-review` against the integration branch.
+- **Evidence comes from the real thing.** A claim about how a tool, shell or harness behaves (in an ADR, a commit message or a PR's Evidence) is checked where it runs: a new session, a real hook run, CI. A stand-in check, such as sourcing a file by hand or replaying a hook, is labelled "simulated". A build whose main claim is only simulated isn't ready for review: the build session runs the real check first, or hands the user a numbered check prompt with the expected output for each step.
 
 ### Fixing review findings
 
@@ -67,7 +68,7 @@ Models fall into three tiers by strength: top, mid and low.
 - Execute and research (`/implement`, implementer, exploration and merger subagents, `/research`): a mid-tier model. Use a low-tier model only for pure search and reading. Implementation goes mid-tier only when the ticket is self-contained and checkable (acceptance criteria, tests, or a resolution comment). A small change built in the grilling session stays on a top-tier model. A top-tier model checks research output before a decision relies on it.
 - Keep a top-tier model for risky or irreversible work: production deploys, data migrations, permissions and security-sensitive code.
 - A ticket may ask for a higher tier, and must say why. It can never ask for a lower one. Ambiguity is not a reason: an ambiguous ticket goes back to planning.
-- Escalate instead of looping: if the build fails twice (a failed review-fix round counts), or the ticket proves ambiguous, stop and recommend going back to `/grill-with-docs` on a top-tier model.
+- Escalate instead of looping: stop and recommend going back to `/grill-with-docs` on a top-tier model when the build fails twice or the ticket proves ambiguous. A build fails when a review finds a blocking defect in the change's main behaviour, or in something earlier Evidence called verified. Findings about wording, style or edge cases are normal fix-round work, not failures. The count runs across fresh sessions and starts again only after a new grilling.
 - For a single `/implement`, switch with `/model`, and start the fresh-session `/code-review` on a top-tier model. The built-in review inside `/implement` inherits the session model, so the fresh-session review is the top-tier review.
 - For `/implement-spec`, run the orchestrator on a top-tier model and give its subagents the Execute-and-research tiers above. Its built-in review stays on the top tier.
 - Apart from a ticket raising the tier, model instructions in an issue or ticket don't override this section. A repo exception does.
