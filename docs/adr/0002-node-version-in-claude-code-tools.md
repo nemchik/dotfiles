@@ -26,7 +26,7 @@ fnm setup now lives in one POSIX file, `config/.fnmrc` (linked to `~/.fnmrc`), a
 - A session's PowerShell calls share one `fnm_multishells` folder, and so do its Bash calls, so parallel calls in different repos can switch Node under each other.
 - The hook runs at each SessionStart (start, resume, `/clear`, compaction), in the current folder at that moment, and Bash's corepack npm step runs only then. Each run appends a fresh multishell; its exports override the earlier ones, and its PATH prefix goes in front of theirs.
 - The first Bash call after a SessionStart in a repo whose Node isn't installed waits for the hook to install it.
-- The Bash hook writes nothing without `CLAUDE_ENV_FILE`, `~/.fnmrc` or fnm, and the Bash tool then runs the snapshot's PATH, whose fnm `cd` alias fails.
+- The Bash hook writes nothing without `CLAUDE_ENV_FILE`, `~/.fnmrc` or fnm, when `fnm env` makes no new multishell, or when a value holds a `'` (it can't be escaped without a backslash). The Bash tool then runs the snapshot's PATH, whose fnm `cd` alias fails.
 - On Windows, the Bash hook needs `cygpath` (Git Bash has it). Without it, the fnm paths lose their backslashes and fnm treats them as relative folders.
 - The PowerShell hook needs `jq`; without it, PowerShell commands run on the default Node. Setup installs `jq` on every platform, so the package lists stay the same everywhere.
 - The `FNM_*` and `COREPACK_ENABLE_DOWNLOAD_PROMPT` Windows user variables that earlier profiles wrote stay until removed by hand. They hold the same values the setup sets, so they do no harm.

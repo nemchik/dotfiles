@@ -9,25 +9,36 @@
 [[ -n "${CLAUDE_ENV_FILE:-}" && -f "${HOME}/.fnmrc" ]] || exit 0
 
 path_before="${PATH}"
+multishell_before="${FNM_MULTISHELL_PATH:-}"
 # Hook stdout becomes session context, so keep it quiet.
 # shellcheck source=/dev/null
 . "${HOME}/.fnmrc" >/dev/null
 # ~/.fnmrc may have put a script-installed fnm on PATH, so check after it.
 command -v fnm >/dev/null 2>&1 || exit 0
-# ~/.fnmrc only prepends to PATH; if it didn't, write nothing rather than a bad PATH.
+# Write nothing unless fnm env made a new multishell (one inherited from the
+# terminal that started Claude Code doesn't count) and only prepended to PATH.
+[[ -n "${FNM_MULTISHELL_PATH:-}" && "${FNM_MULTISHELL_PATH}" != "${multishell_before}" ]] || exit 0
 [[ "${PATH}" == *"${path_before}" && "${PATH}" != "${path_before}" ]] || exit 0
 
+# What ~/.fnmrc put in front of PATH: this multishell and a script-installed fnm.
+path_prefix="${PATH%"${path_before}"}"
+# Keep in step with the exports in ~/.fnmrc.
+mapfile -t names < <(compgen -e | grep '^FNM_')
+names+=(COREPACK_ENABLE_DOWNLOAD_PROMPT)
+# A ' can't be escaped without a backslash, which Claude Code drops (below).
+for name in "${names[@]}" path_prefix; do
+    [[ "${!name}" != *\'* ]] || exit 0
+done
+
 {
-    # Keep in step with the exports in ~/.fnmrc.
     # Claude Code drops backslashes when it loads the file, even escaped ones, so
     # write Windows paths with forward slashes and quote with single quotes.
-    for name in $(compgen -e | grep '^FNM_') COREPACK_ENABLE_DOWNLOAD_PROMPT; do
+    for name in "${names[@]}"; do
         value="${!name}"
         if [[ "${value}" == *\\* ]] && command -v cygpath >/dev/null 2>&1; then
             value="$(cygpath -m "${value}")"
         fi
         printf "export %s='%s'\n" "${name}" "${value}"
     done
-    # What ~/.fnmrc put in front of PATH: this multishell and a script-installed fnm.
-    printf "export PATH='%s'\"\${PATH}\"\n" "${PATH%"${path_before}"}"
+    printf "export PATH='%s'\"\${PATH}\"\n" "${path_prefix}"
 } >>"${CLAUDE_ENV_FILE}"
