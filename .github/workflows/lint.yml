@@ -13,6 +13,8 @@ env:
   SHELLCHECK_VERSION: v0.11.0
   # renovate: datasource=github-releases depName=editorconfig-checker/editorconfig-checker
   EDITORCONFIG_CHECKER_VERSION: v4.0.2
+  # renovate: datasource=github-releases depName=PowerShell/PSScriptAnalyzer
+  PSSCRIPTANALYZER_VERSION: 1.25.0
 
 jobs:
   shellcheck:
@@ -52,3 +54,25 @@ jobs:
 
       - name: Check EditorConfig rules
         run: '"$RUNNER_TEMP/editorconfig-checker"'
+
+  psscriptanalyzer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install PSScriptAnalyzer
+        shell: pwsh
+        run: Install-Module PSScriptAnalyzer -RequiredVersion $env:PSSCRIPTANALYZER_VERSION -Scope CurrentUser -Force
+
+      - name: Lint PowerShell files
+        shell: pwsh
+        run: |
+          # Warning and Error findings fail the job; Information findings are ignored.
+          $files = git ls-files '*.ps1'
+          Write-Output "Checking $($files.Count) files:"
+          $files | ForEach-Object { Write-Output "  $_" }
+          $findings = $files | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Severity Warning, Error }
+          if ($findings) {
+              $findings | Format-Table RuleName, Severity, ScriptName, Line, Message -AutoSize -Wrap | Out-String -Width 200 | Write-Output
+              exit 1
+          }
