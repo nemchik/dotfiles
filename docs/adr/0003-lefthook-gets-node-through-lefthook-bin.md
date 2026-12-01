@@ -6,7 +6,7 @@ Instead, a user-level variable `LEFTHOOK_BIN` points at a wrapper, `config/lefth
 
 1. Sources `~/.fnmrc` in the folder git runs the hook from, which is the worktree root, so the hook gets that worktree's Node in an fnm multishell of its own.
 2. Unsets `LEFTHOOK_BIN`.
-3. Runs `lefthook` from PATH, then the repo's `node_modules/.bin/lefthook`, the same order the hook script uses. If neither exists, it fails with lefthook's own message.
+3. Runs `lefthook` from PATH, as the hook script tries first, then the repo's `node_modules/.bin/lefthook`: the worktree's own, else the main worktree's, because `post-checkout` in a new worktree runs before anything installs `node_modules` there. If none exists, it fails with lefthook's own message.
 
 On Windows, `setup.ps1` sets `LEFTHOOK_BIN` once as a Windows user variable so every process that runs git sees it. `config/.profile` exports it on Linux and macOS. `config/.lefthookrc` and the per-repo `lefthook-local.yml` files go away.
 

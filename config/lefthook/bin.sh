@@ -12,14 +12,17 @@ fi
 # lefthook itself must not find its way back here.
 unset LEFTHOOK_BIN
 
-# The same order the hook script uses: PATH, then the repo's own install.
+# PATH first, as in the hook script, then the repo's npm install: this
+# worktree's, else the main worktree's, since post-checkout in a new worktree
+# runs before anything installs node_modules there.
 if command -v lefthook >/dev/null 2>&1; then
     exec lefthook "$@"
 fi
-local_bin="$(git rev-parse --show-toplevel)/node_modules/.bin/lefthook"
-if [ -x "${local_bin}" ]; then
-    exec "${local_bin}" "$@"
-fi
+for worktree in "$(git rev-parse --show-toplevel)" "$(git worktree list --porcelain | sed -n '1s/^worktree //p')"; do
+    if [ -x "${worktree}/node_modules/.bin/lefthook" ]; then
+        exec "${worktree}/node_modules/.bin/lefthook" "$@"
+    fi
+done
 
 # lefthook's own message from its hook script.
 echo "Can't find lefthook in PATH"
