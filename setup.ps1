@@ -42,6 +42,9 @@ function Install-Packages-Winget {
 }
 
 function Install-Packages-Scoop {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingInvokeExpression', '', Justification = 'the documented scoop installer is piped into Invoke-Expression')]
+    param()
+
     Write-Output "Installing scoop packages"
 
     Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
@@ -74,6 +77,7 @@ $backup_dir = Join-Path $env:USERPROFILE ".dotfiles-backup\$(Get-Date -Format yy
 # Copies an existing item over the repo copy, so differences show as unstaged changes,
 # moves the original to the backup folder, then links. Leaves the item alone if the copy fails.
 function New-SymbolicLink {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'setup takes no flags, so there is no -WhatIf to support')]
     Param
     (
         [Parameter(Mandatory = $true, Position = 0)]
