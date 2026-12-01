@@ -11,6 +11,8 @@ permissions:
 env:
   # renovate: datasource=github-releases depName=koalaman/shellcheck
   SHELLCHECK_VERSION: v0.11.0
+  # renovate: datasource=github-releases depName=editorconfig-checker/editorconfig-checker
+  EDITORCONFIG_CHECKER_VERSION: v4.0.2
   # renovate: datasource=github-releases depName=PowerShell/PSScriptAnalyzer
   PSSCRIPTANALYZER_VERSION: 1.25.0
 
@@ -38,6 +40,20 @@ jobs:
           echo "Checking ${#files[@]} files:"
           printf '  %s\n' "${files[@]}"
           "$RUNNER_TEMP/shellcheck" "${files[@]}"
+
+  editorconfig-checker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install editorconfig-checker
+        run: |
+          url="https://github.com/editorconfig-checker/editorconfig-checker/releases/download/${EDITORCONFIG_CHECKER_VERSION}/editorconfig-checker-linux-amd64.tar.gz"
+          curl -fsSL "$url" | tar -xz -C "$RUNNER_TEMP" editorconfig-checker
+          "$RUNNER_TEMP/editorconfig-checker" -version
+
+      - name: Check EditorConfig rules
+        run: '"$RUNNER_TEMP/editorconfig-checker"'
 
   psscriptanalyzer:
     runs-on: ubuntu-latest
