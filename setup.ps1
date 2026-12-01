@@ -1,13 +1,13 @@
 $config_dirs = @(
     "git",
-    "husky"
+    "husky",
+    "lefthook"
 )
 
 $home_files = @(
     ".bashrc",
     ".claude",
     ".fnmrc",
-    ".lefthookrc",
     ".profile"
 )
 
@@ -138,6 +138,9 @@ function Install-Dirs-Config {
         $destination = Join-Path $env:USERPROFILE ".config\$config_dir"
         New-SymbolicLink -source $source -destination $destination
     }
+    # Every lefthook hook runs LEFTHOOK_BIN first; a user variable reaches whatever runs git (docs/adr/0003).
+    $lefthook_bin = Join-Path $env:USERPROFILE ".config\lefthook\bin.sh"
+    [Environment]::SetEnvironmentVariable("LEFTHOOK_BIN", $lefthook_bin, "User")
     # Git writes --global changes to ~/.gitconfig only if it can read it, otherwise into the repo (docs/adr/0001).
     # A broken link counts as missing and is replaced. Test-Path reports a broken link as present, so check its target.
     $gitconfig = Join-Path $env:USERPROFILE ".gitconfig"
@@ -155,6 +158,13 @@ function Install-Files-Home {
         $source = Join-Path $PSScriptRoot "config\$home_file"
         $destination = Join-Path $env:USERPROFILE $home_file
         New-SymbolicLink -source $source -destination $destination
+    }
+    # LEFTHOOK_BIN replaced ~/.lefthookrc (docs/adr/0003), so drop the old link into this repo.
+    $lefthookrc = Join-Path $env:USERPROFILE ".lefthookrc"
+    $existing = Get-Item -LiteralPath $lefthookrc -Force -ErrorAction SilentlyContinue
+    if ($existing -and @($existing.Target)[0] -eq (Join-Path $PSScriptRoot "config\.lefthookrc")) {
+        Remove-Item -LiteralPath $lefthookrc -Force
+        Write-Output "Removed $lefthookrc"
     }
 }
 

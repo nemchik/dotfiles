@@ -1,7 +1,0 @@
-# shellcheck shell=sh
-# lefthook rc file, set per repo with `rc: ~/.lefthookrc`.
-
-if [ -f "${HOME}/.fnmrc" ]; then
-  # shellcheck source=/dev/null
-  . "${HOME}/.fnmrc"
-fi
