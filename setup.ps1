@@ -161,8 +161,8 @@ function Install-Files-Home {
     }
     # LEFTHOOK_BIN replaced ~/.lefthookrc (docs/adr/0003), so drop the old link into this repo.
     $lefthookrc = Join-Path $env:USERPROFILE ".lefthookrc"
-    $existing = Get-Item -LiteralPath $lefthookrc -Force -ErrorAction SilentlyContinue
-    if ($existing -and @($existing.Target)[0] -eq (Join-Path $PSScriptRoot "config\.lefthookrc")) {
+    $old_link = Get-Item -LiteralPath $lefthookrc -Force -ErrorAction SilentlyContinue
+    if ($old_link -and @($old_link.Target)[0] -eq (Join-Path $PSScriptRoot "config\.lefthookrc")) {
         Remove-Item -LiteralPath $lefthookrc -Force
         Write-Output "Removed $lefthookrc"
     }
