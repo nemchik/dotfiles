@@ -67,11 +67,11 @@ jobs:
       - name: Lint PowerShell files
         shell: pwsh
         run: |
-          # Warning and Error findings fail the job; Information findings are ignored.
+          # Warning, Error and ParseError findings fail the job; Information findings are ignored.
           $files = git ls-files '*.ps1'
           Write-Output "Checking $($files.Count) files:"
           $files | ForEach-Object { Write-Output "  $_" }
-          $findings = $files | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Severity Warning, Error }
+          $findings = $files | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Severity Warning, Error, ParseError }
           if ($findings) {
               $findings | Format-Table RuleName, Severity, ScriptName, Line, Message -AutoSize -Wrap | Out-String -Width 200 | Write-Output
               exit 1
