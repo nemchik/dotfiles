@@ -30,10 +30,11 @@ jobs:
 
       - name: Lint shell files
         run: |
-          # Tracked files with an sh/bash shebang or a `# shellcheck shell=` directive.
+          # Tracked files with an sh/bash shebang on line 1 or a `# shellcheck shell=` directive in the first 20 lines.
           files=()
           while IFS= read -r -d '' f; do
-            if head -n 20 "$f" | grep -Eq '^#!.*\b(ba)?sh\b|^#[[:space:]]*shellcheck[[:space:]]+shell='; then
+            if head -n 1 "$f" | grep -Eq '^#!.*\b(ba)?sh\b' ||
+              head -n 20 "$f" | grep -Eq '^#[[:space:]]*shellcheck[[:space:]]+shell='; then
               files+=("$f")
             fi
           done < <(git ls-files -z)
