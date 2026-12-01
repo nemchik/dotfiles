@@ -1,0 +1,85 @@
+name: Lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+
+env:
+  # renovate: datasource=github-releases depName=koalaman/shellcheck
+  SHELLCHECK_VERSION: v0.11.0
+  # renovate: datasource=github-releases depName=editorconfig-checker/editorconfig-checker
+  EDITORCONFIG_CHECKER_VERSION: v4.0.2
+  # renovate: datasource=github-releases depName=PowerShell/PSScriptAnalyzer
+  PSSCRIPTANALYZER_VERSION: 1.25.0
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install shellcheck
+        run: |
+          url="https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          curl -fsSL "$url" | tar -xJ --strip-components=1 -C "$RUNNER_TEMP" "shellcheck-${SHELLCHECK_VERSION}/shellcheck"
+          "$RUNNER_TEMP/shellcheck" --version
+
+      - name: Lint shell files
+        run: |
+          # Tracked files with an sh/bash shebang on line 1 or a `# shellcheck shell=` directive in the first 20 lines.
+          tracked=$(mktemp)
+          git ls-files -z > "$tracked"
+          files=()
+          while IFS= read -r -d '' f; do
+            if head -n 1 "$f" | grep -Eq '^#!.*\b(ba)?sh\b' ||
+              head -n 20 "$f" | grep -Eq '^#[[:space:]]*shellcheck[[:space:]]+shell='; then
+              files+=("$f")
+            fi
+          done < "$tracked"
+          echo "Checking ${#files[@]} files:"
+          printf '  %s\n' "${files[@]}"
+          "$RUNNER_TEMP/shellcheck" "${files[@]}"
+
+  editorconfig-checker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install editorconfig-checker
+        run: |
+          url="https://github.com/editorconfig-checker/editorconfig-checker/releases/download/${EDITORCONFIG_CHECKER_VERSION}/editorconfig-checker-linux-amd64.tar.gz"
+          curl -fsSL "$url" | tar -xz -C "$RUNNER_TEMP" editorconfig-checker
+          "$RUNNER_TEMP/editorconfig-checker" -version
+
+      - name: Check EditorConfig rules
+        run: '"$RUNNER_TEMP/editorconfig-checker"'
+
+  psscriptanalyzer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install PSScriptAnalyzer
+        shell: pwsh
+        run: Install-Module PSScriptAnalyzer -RequiredVersion $env:PSSCRIPTANALYZER_VERSION -Scope CurrentUser -Force
+
+      - name: Lint PowerShell files
+        shell: pwsh
+        run: |
+          # Warning, Error and ParseError findings fail the job; Information findings are ignored.
+          $files = git ls-files '*.ps1'
+          Write-Output "Checking $($files.Count) files:"
+          $files | ForEach-Object { Write-Output "  $_" }
+          $findings = $files | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Severity Warning, Error, ParseError }
+          if ($findings) {
+              $findings | Format-Table RuleName, Severity, ScriptName, Line, Message -AutoSize -Wrap | Out-String -Width 200 | Write-Output
+              exit 1
+          }

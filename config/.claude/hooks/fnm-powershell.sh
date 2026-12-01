@@ -11,7 +11,7 @@ command -v jq >/dev/null 2>&1 || exit 0
 jq -c '
     .tool_input as $in
     | (if ((.session_id // "") | test("^[A-Za-z0-9-]+$") | not) then ""
-       else " -EnvCache (Join-Path ([IO.Path]::GetTempPath()) \"claude-fnm-" + .session_id + ".ps1\")" end) as $cacheArg
+        else " -EnvCache (Join-Path ([IO.Path]::GetTempPath()) \"claude-fnm-" + .session_id + ".ps1\")" end) as $cacheArg
     | ("& { $f = Join-Path (Split-Path $PROFILE) \"fnm.ps1\"; if (Test-Path -LiteralPath $f) { & $f" + $cacheArg + " } }\n") as $prefix
     | {
         hookSpecificOutput: {

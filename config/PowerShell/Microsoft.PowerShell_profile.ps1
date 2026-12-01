@@ -1,3 +1,6 @@
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingInvokeExpression', '', Justification = 'starship init and fnm completions are meant to be evaluated; their output is shell code')]
+param()
+
 # Starship
 function Invoke-Starship-PreCommand {
     $host.ui.RawUI.WindowTitle = "$env:USERNAME@$env:COMPUTERNAME`: $pwd `a"

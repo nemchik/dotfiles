@@ -7,6 +7,8 @@
 # -EnvCache: a file that keeps this session's fnm env. The hook passes one per
 # Claude session, so its calls share one fnm_multishells folder instead of
 # creating a new one per call.
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingInvokeExpression', '', Justification = 'fnm env prints PowerShell code that sets the session environment')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '', Justification = 'the env-cache write can race; either copy is fine')]
 param([string]$EnvCache)
 
 if (-not (Get-Command fnm -ErrorAction SilentlyContinue)) { return }
