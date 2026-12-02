@@ -26,4 +26,4 @@ On Windows, `setup.ps1` sets `LEFTHOOK_BIN` once as a Windows user variable so e
 - Each hook run makes an `fnm_multishells` folder that is never cleaned up, like the shells in ADR 0002.
 - Hooks still holding the old `rc` line keep working, since the line skips a missing file, until `lefthook install` rewrites them.
 - Husky needs no change. Husky 9 sources `~/.config/husky/init.sh` on every hook run, not at install time. A fresh worktree of a husky repo has no hooks until `npm install` generates `.husky/_`.
-- Left open: in Claude Code's Bash tool, `cd` inside a `( … )` subshell still switches the whole session's Node (see ADR 0002).
+- In Claude Code's Bash tool, `cd` inside a `( … )` subshell used to switch the whole session's Node. ADR 0004 gives the subshell its own multishell.

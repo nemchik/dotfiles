@@ -14,7 +14,7 @@ fnm setup now lives in one POSIX file, `config/.fnmrc` (linked to `~/.fnmrc`), a
 - **`CLAUDE_ENV_FILE` for PowerShell:** PowerShell receives only plain assignments, and on Windows none whose value contains `/` or `\`, so neither PATH nor `FNM_MULTISHELL_PATH` can reach it. Bash uses it (above), alongside fnm's `cd` alias from the snapshot, so Node still switches on `cd`.
 - **Writing the fnm variables as Windows user variables** from the PowerShell profile: every process started afterwards inherits them, though only shells that run the fnm setup use them, and that setup already sets them for itself. The registry write also slowed each profile load.
 - **Turning off the PowerShell tool** (`CLAUDE_CODE_USE_POWERSHELL_TOOL=0`): no hook needed, but loses the tool.
-- **Own `cd` functions with `--install-if-missing`:** fnm has no environment variable for it. fnm's hook is used as shipped instead.
+- **Own `cd` functions with `--install-if-missing`:** fnm has no environment variable for it. fnm's hook is used as shipped instead. In bash, a wrapper runs before it to give a subshell its own multishell (ADR 0004).
 - **`npm install --global npm@x` into each Node install:** two repos on the same Node can pin different npm versions.
 
 ## Consequences
@@ -23,7 +23,7 @@ fnm setup now lives in one POSIX file, `config/.fnmrc` (linked to `~/.fnmrc`), a
 - Commands that target another folder without changing into it (`git -C`, `npm --prefix`) use the current folder's Node.
 - In PowerShell only `cd` switches; `Set-Location` and `Push-Location` don't.
 - The corepack npm step runs when a shell starts, not on `cd`. A `cd` to an installed Node that never had `corepack enable npm` keeps its bundled npm until a shell starts there: the next PowerShell call, or the next Bash session.
-- A session's PowerShell calls share one `fnm_multishells` folder, and so do its Bash calls, so parallel calls in different repos can switch Node under each other.
+- A session's PowerShell calls share one `fnm_multishells` folder, and so do its Bash calls, so parallel calls in different repos can switch Node under each other. A `cd` inside a bash subshell no longer does: the subshell gets its own multishell (ADR 0004).
 - The hook runs at each SessionStart (start, resume, `/clear`, compaction), in the current folder at that moment, and Bash's corepack npm step runs only then. Each run appends a fresh multishell; its exports override the earlier ones, and its PATH prefix goes in front of theirs.
 - The first Bash call after a SessionStart in a repo whose Node isn't installed waits for the hook to install it.
 - The Bash hook writes nothing without `CLAUDE_ENV_FILE`, `~/.fnmrc` or fnm, when `fnm env` makes no new multishell, when `~/.fnmrc` changed PATH other than by prepending, or when a value holds a `'` (it can't be escaped without a backslash). The Bash tool then runs the snapshot's PATH, whose fnm `cd` alias fails.
