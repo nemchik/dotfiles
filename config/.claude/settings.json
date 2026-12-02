@@ -24,7 +24,9 @@
   },
   "enabledPlugins": {
     "mattpocock-skills@synced": false,
-    "mattpocock-skills@mattpocock": true
+    "mattpocock-skills@mattpocock": true,
+    "netsuite-suitecloud@synced": false,
+    "netsuite-ai-companion@synced": false
   },
   "extraKnownMarketplaces": {
     "mattpocock": {
