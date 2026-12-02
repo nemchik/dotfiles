@@ -19,6 +19,34 @@ if command -v fnm >/dev/null 2>&1; then
   export FNM_VERSION_FILE_STRATEGY="recursive"
   export COREPACK_ENABLE_DOWNLOAD_PROMPT="0"
   eval "$(fnm env --use-on-cd || true)"
+  # In bash, the first cd in a subshell makes the subshell its own multishell,
+  # so fnm's cd hook can't re-point the parent's (docs/adr/0004). The depth
+  # resets to 0 in Claude Code's Bash tool, whose snapshot drops it.
+  if [ -n "${BASH_VERSION:-}" ] && command -v __fnmcd >/dev/null 2>&1; then
+    # shellcheck disable=SC3028 # bash only, guarded above
+    __fnm_multishell_depth="${BASH_SUBSHELL}"
+    __fnm_subshell_cd() {
+      # shellcheck disable=SC3028,SC3043 # bash only, guarded above
+      if [ "${BASH_SUBSHELL}" -gt "${__fnm_multishell_depth:-0}" ]; then
+        local parent_node multishell_before fnm_env
+        parent_node="$(fnm current 2>/dev/null)"
+        multishell_before="${FNM_MULTISHELL_PATH:-}"
+        if fnm_env="$(fnm env --shell bash 2>/dev/null)" && eval "${fnm_env}" &&
+          [ -n "${FNM_MULTISHELL_PATH:-}" ] && [ "${FNM_MULTISHELL_PATH}" != "${multishell_before}" ]; then
+          __fnm_multishell_depth="${BASH_SUBSHELL}"
+          # A new multishell points at fnm's default; start from the parent's Node.
+          [ "${parent_node}" = none ] || fnm use "${parent_node}" --silent-if-unchanged >/dev/null 2>&1 ||
+            echo "fnmrc: could not put this subshell on Node ${parent_node}; it starts on fnm's default." >&2
+        else
+          echo "fnmrc: could not give this subshell its own fnm multishell; cd without switching Node." >&2
+          \cd "$@" || return
+          return 0
+        fi
+      fi
+      __fnmcd "$@"
+    }
+    alias cd=__fnm_subshell_cd
+  fi
   # use-on-cd only fires on cd, so also switch for a shell that starts in a repo.
   fnm use --install-if-missing --silent-if-unchanged >/dev/null 2>&1 || true
   # A fresh install is only picked up by the next call, so switch again.
