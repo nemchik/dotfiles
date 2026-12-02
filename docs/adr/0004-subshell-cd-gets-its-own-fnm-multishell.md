@@ -16,4 +16,5 @@ A shell's fnm multishell is a link that fnm's `cd` hook re-points with `fnm use`
 - If the subshell's multishell can't be created, the `cd` still happens without a Node switch: the subshell keeps the parent's Node and prints a warning to stderr. The parent's Node never changes.
 - Parallel Bash tool calls in different repos still share one multishell (ADR 0002); this ADR doesn't change that.
 - PowerShell is unaffected: `& { … }` runs in the same process, where `cd` already moves the caller, and a child `pwsh -NoProfile` has no fnm `cd` hook.
-- Plain `sh` shells have no `$BASH_SUBSHELL` and no fnm bash `cd` hook, so the wrapper does nothing there.
+- A plain POSIX `sh` such as dash has no `$BASH_VERSION`, so the wrapper isn't set up there. On Git for Windows, `sh` is bash in POSIX mode, so the shells that husky's `init.sh` and lefthook's `bin.sh` run in get the wrapper too, and a `cd` in a subshell there no longer switches the hook's Node.
+- If the new multishell can't be put on the parent's Node, the subshell starts on fnm's default and a warning goes to stderr.

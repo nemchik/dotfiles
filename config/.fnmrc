@@ -35,7 +35,8 @@ if command -v fnm >/dev/null 2>&1; then
           [ -n "${FNM_MULTISHELL_PATH:-}" ] && [ "${FNM_MULTISHELL_PATH}" != "${multishell_before}" ]; then
           __fnm_multishell_depth="${BASH_SUBSHELL}"
           # A new multishell points at fnm's default; start from the parent's Node.
-          [ "${parent_node}" = none ] || fnm use "${parent_node}" --silent-if-unchanged >/dev/null 2>&1 || true
+          [ "${parent_node}" = none ] || fnm use "${parent_node}" --silent-if-unchanged >/dev/null 2>&1 ||
+            echo "fnmrc: could not put this subshell on Node ${parent_node}; it starts on fnm's default." >&2
         else
           echo "fnmrc: could not give this subshell its own fnm multishell; cd without switching Node." >&2
           \cd "$@" || return
