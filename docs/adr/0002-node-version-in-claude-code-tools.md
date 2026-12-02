@@ -30,7 +30,7 @@ fnm setup now lives in one POSIX file, `config/.fnmrc` (linked to `~/.fnmrc`), a
 - On Windows, the Bash hook needs `cygpath` (Git Bash has it). Without it, the fnm paths lose their backslashes and fnm treats them as relative folders.
 - The PowerShell hook needs `jq`; without it, PowerShell commands run on the default Node. Setup installs `jq` on every platform, so the package lists stay the same everywhere.
 - The `FNM_*` and `COREPACK_ENABLE_DOWNLOAD_PROMPT` Windows user variables that earlier profiles wrote stay until removed by hand. They hold the same values the setup sets, so they do no harm.
-- `settings.json` is tracked for the hook, so the personal preferences in it (model, plugins, theme, notifications) are tracked too, and changes Claude Code writes to it show up as diffs.
+- `settings.json` is tracked for the hook, so the personal preferences in it (plugins, theme, notifications) are tracked too, and changes Claude Code writes to it show up as diffs.
 - Claude Code matches permission rules against the rewritten PowerShell command, which starts with the fnm line, so a prefix rule such as `PowerShell(git status:*)` may no longer match.
 - A PowerShell command that has to start with `using`, `param(...)` or `#requires` fails to parse once the fnm line is in front of it. Put such code in a script file and run that.
 - The PowerShell hook uses the session id for the env cache only when it has letters, digits and dashes (it goes into a PowerShell string). Without such an id, each PowerShell call makes its own `fnm_multishells` folder.
