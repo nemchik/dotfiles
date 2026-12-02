@@ -1,5 +1,4 @@
 {
-  "model": "opus[1m]",
   "hooks": {
     "SessionStart": [
       {
@@ -24,8 +23,16 @@
     ]
   },
   "enabledPlugins": {
-    "mattpocock-skills@claude-plugins-official": true,
-    "mattpocock-skills@synced": false
+    "mattpocock-skills@synced": false,
+    "mattpocock-skills@mattpocock": true
+  },
+  "extraKnownMarketplaces": {
+    "mattpocock": {
+      "source": {
+        "source": "github",
+        "repo": "mattpocock/skills"
+      }
+    }
   },
   "autoUpdatesChannel": "latest",
   "theme": "auto",
