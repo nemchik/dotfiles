@@ -13,8 +13,9 @@ A shell's fnm multishell is a link that fnm's `cd` hook re-points with `fnm use`
 ## Consequences
 
 - Each subshell that runs `cd` leaves one more `fnm_multishells` link, never cleaned up, like the shells in ADR 0002. A loop over many repos leaves one per repo.
-- If the subshell's multishell can't be created, the `cd` still happens without a Node switch: the subshell keeps the parent's Node and prints a warning to stderr. The parent's Node never changes.
+- Each failure warns on stderr, and the parent's Node never changes:
+  - If the subshell's multishell can't be created, the `cd` still happens without a Node switch, and the subshell keeps the parent's Node. Nothing records the failure, so each later `cd` in that subshell tries again and warns again.
+  - If the new multishell can't be put on the parent's Node, the subshell starts on fnm's default.
 - Parallel Bash tool calls in different repos still share one multishell (ADR 0002); this ADR doesn't change that.
 - PowerShell is unaffected: `& { … }` runs in the same process, where `cd` already moves the caller, and a child `pwsh -NoProfile` has no fnm `cd` hook.
-- A plain POSIX `sh` such as dash has no `$BASH_VERSION`, so the wrapper isn't set up there. On Git for Windows, `sh` is bash in POSIX mode, so the shells that husky's `init.sh` and lefthook's `bin.sh` run in get the wrapper too, and a `cd` in a subshell there no longer switches the hook's Node.
-- If the new multishell can't be put on the parent's Node, the subshell starts on fnm's default and a warning goes to stderr.
+- A shell without `$BASH_VERSION`, such as dash, doesn't get the wrapper. Git hooks don't either: husky's `init.sh` and lefthook's `bin.sh` source `~/.fnmrc`, but husky runs the hook in a new `sh` process and `bin.sh` hands over to lefthook with `exec`, so functions and aliases don't reach the hook's commands.
