@@ -22,13 +22,13 @@ declare -a common_packages=(
 declare -a config_dirs=(
     "git"
     "husky"
+    "lefthook"
 )
 
 declare -a home_files=(
     ".bashrc"
     ".claude"
     ".fnmrc"
-    ".lefthookrc"
     ".profile"
 )
 
@@ -158,6 +158,10 @@ setup_symlinks() {
             ln -sfnv "${PWD}/config/${file}" "${HOME}"/ || true
         fi
     done
+    # LEFTHOOK_BIN replaced ~/.lefthookrc (docs/adr/0003), so drop the old link into this repo.
+    if [[ "$(readlink "${HOME}/.lefthookrc" || true)" == "${PWD}/config/.lefthookrc" ]]; then
+        rm -v "${HOME}/.lefthookrc"
+    fi
     if [[ -d "${backup_dir}" ]]; then
         echo -e "\u001b[36;1m Originals are in ${backup_dir}; review unstaged changes in the repo. \u001b[0m"
     fi

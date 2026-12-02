@@ -1,5 +1,6 @@
 # shellcheck shell=sh
-# fnm setup shared by ~/.bashrc, ~/.lefthookrc and ~/.config/husky/init.sh.
+# fnm setup shared by ~/.bashrc, ~/.config/husky/init.sh and
+# ~/.config/lefthook/bin.sh.
 # .bashrc sources it before its interactive check, so non-interactive shells
 # (Claude Code's Bash tool, git hooks) get the same Node as a terminal.
 # The PowerShell twin is config/PowerShell/fnm.ps1. Claude Code's Bash tool
