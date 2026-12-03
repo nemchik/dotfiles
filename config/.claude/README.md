@@ -6,15 +6,12 @@ Portable Claude Code user config. Setup links this whole folder to `~/.claude` (
 
 | Path | What it is |
 | --- | --- |
-| `CLAUDE.md` | Global rules. Imports `flow.md`. |
-| `flow.md` | The skills flow. The block between its markers is the generic copy that `/sync-flow` puts in repos. |
+| `CLAUDE.md` | Global rules, including how the agent routes between skills with ask-matt. |
 | `.gitignore` | The allowlist. |
 | `settings.json` | User settings. Claude Code also writes here (plugins, `/config` changes), so expect diffs to review. |
 | `hooks/fnm-bash.sh` | SessionStart hook: gives the Bash tool the fnm variables its shell snapshot drops, through `CLAUDE_ENV_FILE` (see `docs/adr/0002`). |
 | `hooks/fnm-powershell.sh` | PreToolUse hook: gives the PowerShell tool the repo's Node through `config/PowerShell/fnm.ps1` (see `docs/adr/0002`). |
 | `skills/merged/` | `/merged`: post-merge branch and worktree cleanup. |
-| `skills/recall-notes/` | `/recall-notes`: recover context from notes and recent sessions. |
-| `skills/sync-flow/` | `/sync-flow`: copy the generic flow block into repos, one confirmed PR each. |
 | `work/`, `oss/` | Private notes per context, each folder optionally indexed by its own `README.md`. Only the folders are tracked. |
 | everything else | Runtime state written by Claude Code, never tracked. |
 
