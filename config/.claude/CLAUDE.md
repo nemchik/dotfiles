@@ -8,7 +8,7 @@
 
 ## Skills
 
-`ask-matt` routes between the skills. It's user-invoked, so read it rather than call it: its `SKILL.md` and `PHASE-BOUNDARIES.md`, from the repo's `.agents/skills/ask-matt/` when present, else the newest version under `~/.claude/plugins/cache/mattpocock/mattpocock-skills/`.
+`ask-matt` routes between the skills. It's user-invoked, so read it rather than call it: its `SKILL.md` and `PHASE-BOUNDARIES.md`, from the repo's `.agents/skills/ask-matt/` when present, else from `~/.claude/plugins/cache/mattpocock/mattpocock-skills/<newest version>/skills/engineering/ask-matt/`.
 
 - **Phase boundary.** Before the first skill and whenever a skill finishes its job, read ask-matt, then end with the next step and the boundary move its tree picks, with the reason.
 - **ask-matt lags the skills.** Before stating what a skill does or skipping a step, read that skill's `SKILL.md`: it wins over ask-matt. A skill ask-matt doesn't name may be renamed (check the plugin's `CHANGELOG.md`) or come from elsewhere.

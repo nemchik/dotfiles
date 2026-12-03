@@ -25,7 +25,7 @@ Valuable unmerged work is kept until a PR for it is opened and accepted. Say whi
 5. **Local branch.** `git branch -D <branch>` (`-D` because squash merges are not ancestors).
 6. **Worktrees.** `git worktree list --porcelain`. Remove each clean, reachable worktree whose branch you just deleted or that has no branch left: `git worktree remove <path>`.
 7. **Sweep.** Repeat steps 2 and 4 to 6 for other local branches whose upstream is `gone` and that pass step 2. Anything that fails a check is kept.
-8. **Non-local follow-ups.** Linked issues still open, criteria not ticked, PR comments to answer: draft the change locally, show it, and act only after the user confirms. Never post without confirmation. If the PR targeted a branch other than the default branch, its tickets didn't close: draft closing them.
+8. **Non-local follow-ups.** Linked issues still open, criteria not ticked, PR comments to answer: draft the change locally, show it, and act only after the user confirms. Never post without confirmation. If the PR targeted a branch other than the default branch, its tickets didn't close: once that work has reached the default branch, draft closing them; until then, report them as still open.
 
 ## Report
 
