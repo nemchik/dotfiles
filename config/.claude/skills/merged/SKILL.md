@@ -19,13 +19,13 @@ Valuable unmerged work is kept until a PR for it is opened and accepted. Say whi
 ## Steps
 
 1. **Orient.** `git fetch --prune origin`. Find the default branch and repo settings with `gh repo view --json defaultBranchRef,deleteBranchOnMerge`. The target branch is the argument, else the current branch.
-2. **Verify the merge.** `gh pr list --state merged --head <branch> --json number,headRefOid,mergedAt`. You are confident only when a PR is merged and the local branch tip equals its `headRefOid` or is an ancestor of it. Squash merges hide this from `git branch --merged`, so use the PR, not the graph. If not confident, stop and report.
+2. **Verify the merge.** `gh pr list --state merged --head <branch> --json number,headRefOid,mergedAt,baseRefName`. You are confident only when a PR is merged and the local branch tip equals its `headRefOid` or is an ancestor of it. Squash merges hide this from `git branch --merged`, so use the PR, not the graph. If not confident, stop and report.
 3. **Update the default branch.** Switch to it (or use the worktree that has it) and `git pull --ff-only`. If the switch would carry uncommitted changes, stop and report them.
 4. **Remote branch.** If `deleteBranchOnMerge` is true, check that the remote branch is gone (`git ls-remote --heads origin <branch>`). If it still exists, the setting didn't fire: `git push origin --delete <branch>`.
 5. **Local branch.** `git branch -D <branch>` (`-D` because squash merges are not ancestors).
 6. **Worktrees.** `git worktree list --porcelain`. Remove each clean, reachable worktree whose branch you just deleted or that has no branch left: `git worktree remove <path>`.
 7. **Sweep.** Repeat steps 2 and 4 to 6 for other local branches whose upstream is `gone` and that pass step 2. Anything that fails a check is kept.
-8. **Non-local follow-ups.** Linked issues still open, criteria not ticked, PR comments to answer: draft the change locally, show it, and act only after the user confirms. Never post without confirmation. If the PR targeted a branch other than the default branch, its tickets didn't close: once that work has reached the default branch, draft closing them; until then, report them as still open.
+8. **Non-local follow-ups.** Linked issues still open, criteria not ticked, PR comments to answer: draft the change locally, show it, and act only after the user confirms. Never post without confirmation. If the PR's `baseRefName` isn't the default branch, its tickets didn't close: once that work has reached the default branch, draft closing them; until then, report them as open and to be named with `Closes #N` in the PR that takes that work to the default branch.
 
 ## Report
 

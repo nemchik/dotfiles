@@ -8,7 +8,7 @@
 
 ## Skills
 
-`ask-matt` routes between the skills. It's user-invoked, so read it rather than call it: its `SKILL.md` and `PHASE-BOUNDARIES.md`, from the repo's `.agents/skills/ask-matt/` when present, else from `~/.claude/plugins/cache/mattpocock/mattpocock-skills/<newest version>/skills/engineering/ask-matt/`.
+`ask-matt` routes between the skills. It's user-invoked, so read it rather than call it: its `SKILL.md` and `PHASE-BOUNDARIES.md`, from the repo's `.agents/skills/ask-matt/` when present, else the newest `ask-matt/` under `~/.claude/plugins/cache/`.
 
 - **Phase boundary.** Before the first skill and whenever a skill finishes its job, read ask-matt, then end with the next step and the boundary move its tree picks, with the reason.
 - **ask-matt lags the skills.** Before stating what a skill does or skipping a step, read that skill's `SKILL.md`: it wins over ask-matt. A skill ask-matt doesn't name may be renamed (check the plugin's `CHANGELOG.md`) or come from elsewhere.
@@ -20,6 +20,7 @@ These cover what ask-matt and the skills don't. Once ask-matt or a skill covers 
 
 - **Evidence comes from the real thing.** A claim about how a tool, shell or harness behaves (ADR, commit, PR Evidence) is checked where it runs: a new session, a hook the harness fires, CI. Label a stand-in check "simulated". A build whose main claim is only simulated runs the real check before review, or gives me numbered check steps with expected output and waits.
 - **Reviews.** Every build gets the build skill's own review, then `/code-review` in a fresh session. Each pass runs once and reports. Fresh findings go back to the building session if it's open, uncleared and under ~150k tokens; otherwise to a fresh `/implement` seeded with them. Recommend another fresh pass only after fixes that change behaviour or tests, or touch unflagged files.
-- **PR template outranks `pr`.** Keep its headings and order, fit `pr`'s sections into the matching ones, and append the rest. Where they conflict, or the template forbids extra sections, the template wins. Add `Closes #N` for each ticket the PR delivers.
+- **PR template outranks `pr`.** Keep its headings and order, fit `pr`'s sections into the matching ones, and append the rest. Where they conflict, or the template forbids extra sections, the template wins.
+- **`Closes #N`** goes in the PR body for each ticket the PR delivers.
 - **After a PR merges**, the next step is `/merged`.
-- **Outside a repo I own**, `GLOSSARY.md` and ADRs go under `~/.claude/work/<context>/` or `~/.claude/oss/<context>/`, never to that repo or its tracker.
+- **Outside a repo I own**, `GLOSSARY.md` and ADRs go under `~/.claude/work/<context>/` or `~/.claude/oss/<context>/` as `GLOSSARY.md` and `adr/`, never to that repo or its tracker.
