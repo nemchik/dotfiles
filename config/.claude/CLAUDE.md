@@ -19,7 +19,7 @@
 These cover what ask-matt and the skills don't. Once ask-matt or a skill covers the same ground, ask-matt or the skill wins.
 
 - **Evidence comes from the real thing.** A claim about how a tool, shell or harness behaves (ADR, commit, PR Evidence) is checked where it runs: a new session, a hook the harness fires, CI. Label a stand-in check "simulated". A build whose main claim is only simulated runs the real check before review, or gives me numbered check steps with expected output and waits.
-- **Reviews.** Every build gets the build skill's own review, then `/code-review` in a fresh session. Each pass runs once and reports. Fresh findings go back to the building session if it's open, uncleared and under ~150k tokens; otherwise to a fresh `/implement` seeded with them. Recommend another fresh pass only after fixes that change behaviour or tests, or touch files the review didn't flag.
+- **Reviews.** Every build gets the build skill's own review, then `/mattpocock-skills:code-review` in a fresh session. Each pass runs once and reports. Fresh findings go back to the building session if it's open, uncleared and under ~150k tokens; otherwise to a fresh `/implement` seeded with them. Recommend another fresh pass only after fixes that change behaviour or tests, or touch files the review didn't flag.
 - **PR template outranks `pr`.** Keep its headings and order, fit `pr`'s sections into the matching ones, and append the rest. Where they conflict, or the template forbids extra sections, the template wins.
 - **Builds** happen on a feature branch and finish by pushing and opening a PR.
 - **`Closes #N`** goes in the PR body for each ticket the PR delivers.
