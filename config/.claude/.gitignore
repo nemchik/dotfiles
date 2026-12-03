@@ -7,7 +7,6 @@
 
 !/.gitignore
 !/CLAUDE.md
-!/flow.md
 !/README.md
 !/settings.json
 
@@ -20,10 +19,6 @@
 !/skills/
 !/skills/merged/
 !/skills/merged/**
-!/skills/recall-notes/
-!/skills/recall-notes/**
-!/skills/sync-flow/
-!/skills/sync-flow/**
 
 # The folders exist after clone; their contents are private and ignored.
 !/work/

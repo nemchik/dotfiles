@@ -13,4 +13,4 @@ The scripts stay small and uniform: every linked item goes through the same code
 
 ## How the agent's own tools run (`config/.claude/hooks/`, `config/.claude/settings.json`, and the files they load: `.bashrc`, `config/.fnmrc`, `config/PowerShell/fnm.ps1`)
 
-- **Here, the real check that [`config/.claude/flow.md`](config/.claude/flow.md)'s "Evidence comes from the real thing" asks for is a new Claude Code session.** The Bash snapshot keeps PATH but drops the other exported variables, and `CLAUDE_ENV_FILE` loses its backslashes; neither shows when the files are sourced, or the hook is run, by hand.
+- **Here, the real check that [`config/.claude/CLAUDE.md`](config/.claude/CLAUDE.md)'s "Evidence comes from the real thing" asks for is a new Claude Code session.** The Bash snapshot keeps PATH but drops the other exported variables, and `CLAUDE_ENV_FILE` loses its backslashes; neither shows when the files are sourced, or the hook is run, by hand.
