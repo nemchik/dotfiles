@@ -1,5 +1,7 @@
 # Global rules
 
+@~/.claude/work/instructions.md
+
 ## Private context
 
 - `~/.claude/work/` and `~/.claude/oss/` may hold gitignored notes and instructions for my work and open-source contexts. When a task touches one of those contexts, look for relevant files there and take them into account. They are absent on some machines; carry on without them.
