@@ -29,7 +29,8 @@ Return this digest and nothing else:
 
 Past chats in Claude Code are local transcript files: `~/.claude/projects/<project folder>/<session id>.jsonl`, one JSON entry per line. They hold every project's sessions on this machine, kept 30 days by default. Cloud sessions are not among them.
 
-- Pick sessions by file modification time, newest first, across all project folders.
+- An item is one session. Pick sessions by file modification time, newest first, across all project folders.
+- Read only the `.jsonl` files directly inside each project folder. The `<session id>/subagents/` folders hold subagent transcripts, whose "user" entries are an agent's prompts, not the person's.
 - Extract the person's text with a short script, and read only that output. Entries with `"type": "user"` also carry tool results, harness reminders and command output. Keep only:
     - entries without `isMeta`,
     - whose `message.content` is a string, or the `text` blocks of a list (skip `tool_result` blocks),

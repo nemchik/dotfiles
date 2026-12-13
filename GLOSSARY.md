@@ -16,6 +16,6 @@ _Avoid_: global config, private config, machine config
 A tracked config file that its app rewrites on its own, so the app, not this repo, decides its formatting.
 _Avoid_: generated file, managed file
 
-**Personal Instructions**:
-A person's short standing guidance to Claude about who they are and how they want answers, kept in the Claude app's Instructions setting (and Cowork's Global instructions, where separate) and in the personal section of the user-level `CLAUDE.md`.
+**Personal instructions**:
+A person's short standing guidance to Claude about who they are and how they want answers, applied to every conversation.
 _Avoid_: preferences, profile, user memory, custom instructions
