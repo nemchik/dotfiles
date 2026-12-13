@@ -12,6 +12,7 @@ Portable Claude Code user config. Setup links this whole folder to `~/.claude` (
 | `hooks/fnm-bash.sh` | SessionStart hook: gives the Bash tool the fnm variables its shell snapshot drops, through `CLAUDE_ENV_FILE` (see `docs/adr/0002`). |
 | `hooks/fnm-powershell.sh` | PreToolUse hook: gives the PowerShell tool the repo's Node through `config/PowerShell/fnm.ps1` (see `docs/adr/0002`). |
 | `skills/merged/` | `/merged`: post-merge branch and worktree cleanup. |
+| `skills/personal-instructions/` | `/personal-instructions`: interviews you and drafts your Personal Instructions for Claude settings and `CLAUDE.md`. |
 | `work/`, `oss/` | Private notes per context, each folder optionally indexed by its own `README.md`. Only the folders are tracked. |
 | everything else | Runtime state written by Claude Code, never tracked. |
 

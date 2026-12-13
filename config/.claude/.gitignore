@@ -19,6 +19,8 @@
 !/skills/
 !/skills/merged/
 !/skills/merged/**
+!/skills/personal-instructions/
+!/skills/personal-instructions/**
 
 # The folders exist after clone; their contents are private and ignored.
 !/work/

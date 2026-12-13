@@ -12,6 +12,10 @@ _Avoid_: global config, gitconfig
 The untracked Git settings for one machine, including anything tools write. It overrides the **Shared Git config**.
 _Avoid_: global config, private config, machine config
 
+**Personal Instructions**:
+A person's short standing guidance to Claude about who they are and how they want answers, kept in the claude.ai Instructions setting and in the personal section of the user-level `CLAUDE.md`.
+_Avoid_: preferences, profile, user memory, custom instructions
+
 **App-owned file**:
 A tracked config file that its app rewrites on its own, so the app, not this repo, decides its formatting.
 _Avoid_: generated file, managed file
