@@ -16,14 +16,14 @@ Walk the person through writing their **Personal instructions**: a short block a
 
 ## Register
 
-Write in the **plain** register until step 5 settles it, then keep the register the person's expertise calls for:
+Write in the **plain** register until the expertise answer (step 5, question 2) settles it, then keep the register the person's expertise calls for:
 
 - **plain**: everyday words, no jargon or product internals, click-by-click directions. Name a file or folder only inside a step the person can follow exactly.
 - **technical**: paths and terms as they are, no hand-holding.
 
 ## The Claude Code file
 
-Claude Code reads `~/.claude/CLAUDE.md` (on Windows, `%USERPROFILE%\.claude\CLAUDE.md`) at the start of every session, along with any file it imports on a line of the form `@<path>`. The **personal file** is whichever of these holds a `# Personal instructions` section, following imports from `~/.claude/CLAUDE.md`; with no such section anywhere, it is `~/.claude/CLAUDE.md` itself. People often keep personal text in an imported file to keep it out of a shared or tracked `CLAUDE.md`, so the section is read and written where it already lives.
+Claude Code reads `~/.claude/CLAUDE.md` (on Windows, `%USERPROFILE%\.claude\CLAUDE.md`) at the start of every session, along with any file it imports on a line of the form `@<path>`. The **personal file** is whichever of these holds a `# Personal instructions` section, following imports from `~/.claude/CLAUDE.md`, and imports of those; with no such section anywhere, it is `~/.claude/CLAUDE.md` itself. People often keep personal text in an imported file to keep it out of a shared or tracked `CLAUDE.md`, so the section is read and written where it already lives.
 
 ## Steps
 
@@ -42,7 +42,7 @@ Open with one or two sentences: this sets up their Personal instructions, a shor
     - docs (Google Drive, SharePoint, Notion)
     - task tracker (Asana, Jira, Linear)
 
-    Name the kinds with nothing connected. Then work through these, one message each:
+    Name the kinds with nothing connected. Then work through these, in order:
 
     1. Whether they want to connect anything now (suggest the missing kinds; "not now" is fine). In the Claude app, they turn it on for this chat from the tools menu in the message box; in Claude Code, a connector added in the Claude app arrives with a new session. Check that you can reach it. If you cannot, tell them to start a new chat (or session) and run this again: nothing has been answered yet, so nothing is lost.
     2. Anywhere else they want you to look. Take their list as given.
@@ -54,7 +54,7 @@ Open with one or two sentences: this sets up their Personal instructions, a shor
 
 4. **Existing instructions.** Ask about existing Personal instructions one place per message: Claude settings (when you cannot see them, ask them to paste what is there, if anything), then, when you can read it, the personal file: find it yourself and bring it up only if it has a `# Personal instructions` section. Show what exists and offer to revise rather than start over. Done when you know what exists, or that nothing does.
 
-5. **Questions.** Ask these five, one at a time. Suggest a default for each, drawn from the digests and any existing instructions (a sensible general default when you have neither):
+5. **Questions.** Ask these five. Suggest a default for each, drawn from the digests and any existing instructions (a sensible general default when you have neither):
     1. What is your job, your team, and the tools you use most?
     2. What is your expertise level in those areas?
     3. What tone and format do you want (length, bullets or prose, direct or detailed)?
@@ -80,8 +80,8 @@ Open with one or two sentences: this sets up their Personal instructions, a shor
     - **Cowork**, no question needed: if **Settings** > **Cowork** shows its own **Global instructions**, paste the same text there too.
     - **Claude Code**, for people who use it (in plain register, ask: "Do you also use Claude Code, the version of Claude for software work that runs on your computer? If you're not sure, the answer is probably no."): the text goes in the personal file under a `# Personal instructions` heading, replacing that section if it exists. Everything else stays as it is.
         - Running in Claude Code: offer to save it yourself. Read the personal file, show the change, and write only after they agree.
-        - Running in the Claude app, technical register: give the personal-file rule and the replace-that-section rule.
-        - Running in the Claude app, plain register: give them one message to paste into Claude Code, which does the file work: "Save the text below as my Personal instructions for Claude Code: under a heading called Personal instructions, in ~/.claude/CLAUDE.md or in the file it imports that already has that heading, replacing that section if it exists and keeping everything else. Show me the change before saving." followed by their final text.
+        - Running in the Claude app, technical register: give the path `~/.claude/CLAUDE.md` (Windows: `%USERPROFILE%\.claude\CLAUDE.md`), the personal-file rule, and the replace-that-section rule.
+        - Running in the Claude app, plain register: give them one message to paste into Claude Code, which does the file work: "Save the text below as my Personal instructions for Claude Code, under a heading called Personal instructions. Put it in whichever file already has that heading: ~/.claude/CLAUDE.md or any file it imports (follow the imports). If none has it, use ~/.claude/CLAUDE.md. Replace that section and keep everything else. Show me the change before saving." followed by their final text. The message restates the personal-file rule on purpose: Claude Code receives it without this skill.
 
     Done when every place they use has its save steps.
 
