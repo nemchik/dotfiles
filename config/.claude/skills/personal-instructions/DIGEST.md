@@ -23,7 +23,7 @@ Return this digest and nothing else:
 - **Depth**: how technical they are, with the evidence.
 - **Writing**: length, structure, tone, and how they open and close.
 - **Patterns**: what they ask for again and again, and what they correct or push back on.
-- **Voice**: up to 3 short excerpts that show how they write, with names, numbers and other personal details removed.
+- **Voice**: up to 3 short excerpts (1 without subagents) that show how they write, with names, numbers and other personal details removed.
 
 ## Claude Code transcripts
 

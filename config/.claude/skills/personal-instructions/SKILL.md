@@ -1,13 +1,13 @@
 ---
 name: personal-instructions
-description: Personal Instructions setup. Interviews the person, reads the sources they approve, and drafts the standing instructions Claude applies to every conversation, then helps save them in Claude settings and in ~/.claude/CLAUDE.md. Run only when the person types /personal-instructions or asks for the personal-instructions skill by name.
+description: Personal Instructions setup interview. Run only when the person types /personal-instructions or asks for the personal-instructions skill by name.
 ---
 
 # Personal Instructions
 
 Walk the person through writing their **Personal Instructions**: a short block about who they are and how they want answers, which Claude applies to every conversation. Then help them save it everywhere they use Claude. Many people running this are not technical. Ask one question per message and wait for the answer before the next.
 
-## Data
+## Sources and privacy
 
 - Read only what the person approves in this run: past chats, connected sources, extra sources they name, and documents they attach.
 - A source that is unavailable or not connected: say so in one line and carry on. The interview alone is enough for a good draft.
@@ -46,7 +46,7 @@ Open with one or two sentences: this sets up their Personal Instructions, a shor
 
 3. **Read.** Read each approved source as [DIGEST.md](DIGEST.md) describes. Tell the person how much you read from each and what you picked up, in a few plain bullets. Done when every approved source has a digest, or a one-line reason it has none.
 
-4. **Existing instructions.** Ask about existing Personal Instructions one place per message: Claude settings (when you cannot see them, ask them to paste what is there, if anything), then, when you can read it, `~/.claude/CLAUDE.md`: check it yourself and bring it up only if it has a `# Personal instructions` section. Show what exists and offer to revise rather than start over.
+4. **Existing instructions.** Ask about existing Personal Instructions one place per message: Claude settings (when you cannot see them, ask them to paste what is there, if anything), then, when you can read it, `~/.claude/CLAUDE.md`: check it yourself and bring it up only if it has a `# Personal instructions` section. Show what exists and offer to revise rather than start over. Done when you know what exists, or that nothing does.
 
 5. **Questions.** Ask these five, one at a time. Suggest a default for each, drawn from the digests and any existing instructions (a sensible general default when you have neither):
     1. What is your job, your team, and the tools you use most?
@@ -79,4 +79,4 @@ Open with one or two sentences: this sets up their Personal Instructions, a shor
 
     Done when every place they use has its save steps.
 
-9. **Close.** Tell them the instructions apply to new chats and new Claude Code sessions. Give the date 90 days from today as the time to run this again, and suggest a calendar reminder. If any kind of source went unread (declined or never connected), add that a run with more sources connected gives a sharper draft.
+9. **Close.** Tell them the instructions apply to new chats and new Claude Code sessions. Give the date 90 days from today as the time to run this again, and suggest they set a calendar reminder themselves. If any kind of source went unread (declined or never connected), add that a run with more sources connected gives a sharper draft.
