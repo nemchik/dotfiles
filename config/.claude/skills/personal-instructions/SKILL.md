@@ -23,7 +23,7 @@ Write in the **plain** register until the expertise answer (step 5, question 2) 
 
 ## The Claude Code file
 
-Claude Code reads `~/.claude/CLAUDE.md` (on Windows, `%USERPROFILE%\.claude\CLAUDE.md`) at the start of every session, along with any file it imports on a line of the form `@<path>`. The **personal file** is whichever of these holds a `# Personal instructions` section, following imports from `~/.claude/CLAUDE.md`, and imports of those; with no such section anywhere, it is `~/.claude/CLAUDE.md` itself. People often keep personal text in an imported file to keep it out of a shared or tracked `CLAUDE.md`, so the section is read and written where it already lives.
+Claude Code reads `~/.claude/CLAUDE.md` (on Windows, `%USERPROFILE%\.claude\CLAUDE.md`) at the start of every session, along with any file it imports on a line of the form `@<path>`. The **personal file** is whichever of these holds a `# Personal instructions` section, following imports from `~/.claude/CLAUDE.md`, and imports of those; with no such section anywhere, it is `~/.claude/CLAUDE.md` itself. The section runs from its heading to the next top-level (`#`) heading, or to the end of the file. People often keep personal text in an imported file to keep it out of a shared or tracked `CLAUDE.md`, so the section is read and written where it already lives.
 
 ## Steps
 
@@ -81,7 +81,7 @@ Open with one or two sentences: this sets up their Personal instructions, a shor
     - **Claude Code**, for people who use it (in plain register, ask: "Do you also use Claude Code, the version of Claude for software work that runs on your computer? If you're not sure, the answer is probably no."): the text goes in the personal file under a `# Personal instructions` heading, replacing that section if it exists. Everything else stays as it is.
         - Running in Claude Code: offer to save it yourself. Read the personal file, show the change, and write only after they agree.
         - Running in the Claude app, technical register: give the path `~/.claude/CLAUDE.md` (Windows: `%USERPROFILE%\.claude\CLAUDE.md`), the personal-file rule, and the replace-that-section rule.
-        - Running in the Claude app, plain register: give them one message to paste into Claude Code, which does the file work: "Save the text below as my Personal instructions for Claude Code, under a heading called Personal instructions. Put it in whichever file already has that heading: ~/.claude/CLAUDE.md or any file it imports (follow the imports). If none has it, use ~/.claude/CLAUDE.md. Replace that section and keep everything else. Show me the change before saving." followed by their final text. The message restates the personal-file rule on purpose: Claude Code receives it without this skill.
+        - Running in the Claude app, plain register: give them one message to paste into Claude Code, which does the file work: "Save the text below as my Personal instructions for Claude Code, under a heading called Personal instructions. Put it in whichever file already has that heading: ~/.claude/CLAUDE.md or any file it imports (follow the imports). If none has it, use ~/.claude/CLAUDE.md. Replace that section (it runs to the next # heading or the end of the file) and keep everything else. Show me the change before saving." followed by their final text. The message restates the personal-file rule on purpose: Claude Code receives it without this skill.
 
     Done when every place they use has its save steps.
 

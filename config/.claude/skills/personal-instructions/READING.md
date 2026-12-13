@@ -7,7 +7,7 @@ How the **Read** step of [SKILL.md](SKILL.md) turns each approved source into a 
 - **With subagents** (Claude Code): one subagent per approved source (past chats count as one source), all in parallel, each with a fresh context. Give each the brief below with its source filled in.
     - Budget: every item from the last 30 days, or the 90 most recent items, whichever is more.
 - **Without subagents**: read each source yourself, one at a time, keeping only the digest fields.
-    - Budget: the last 30 days or the 30 most recent items, whichever is fewer, and at most 1 excerpt per source. The budget is smaller here on purpose: everything read stays in the interview's own context. Tell the person you read a smaller sample because this surface cannot read in parallel.
+    - Budget: the last 30 days or the 30 most recent items, whichever is fewer. The budget is smaller here on purpose: everything read stays in the interview's own context. Tell the person you read a smaller sample because this surface cannot read in parallel.
 
 Take what exists: a source with less history than the budget is read in full.
 

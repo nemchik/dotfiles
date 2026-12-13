@@ -18,7 +18,7 @@ Portable Claude Code user config. Setup links this whole folder to `~/.claude` (
 
 ## Skills meant for claude.ai too
 
-`personal-instructions` is also uploaded to claude.ai and shared through org marketplaces. claude.ai rejects any frontmatter key beyond `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools`, so the skill has no `disable-model-invocation`; its description names only itself, so it runs only when asked for by name.
+`personal-instructions` is also uploaded to claude.ai and shared through org marketplaces. Per the [Claude Code skills docs](https://code.claude.com/docs/en/skills) (not yet tested in a real upload), claude.ai rejects any frontmatter key beyond `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools`, so the skill has no `disable-model-invocation`; its description names only itself, so it runs only when asked for by name.
 
 ## The allowlist
 
