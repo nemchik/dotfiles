@@ -8,3 +8,6 @@ config/Terminal/elevated-state.json
 
 # lefthook
 *lefthook-local*
+
+# Claude Code
+.claude/worktrees/
