@@ -16,6 +16,14 @@ _Avoid_: global config, private config, machine config
 A tracked config file that its app rewrites on its own, so the app, not this repo, decides its formatting.
 _Avoid_: generated file, managed file
 
+**Repo copy**:
+A skill a repo commits for itself, so everyone working in it uses the same version.
+_Avoid_: vendored skill, local skill
+
+**Plugin copy**:
+The same skill as it arrives through an installed plugin, outside any repo.
+_Avoid_: global skill, installed skill
+
 **Personal instructions**:
 A person's short standing guidance to Claude about who they are and how they want answers, applied to every conversation.
 _Avoid_: preferences, profile, user memory, custom instructions
