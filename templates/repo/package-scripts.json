@@ -1,0 +1,10 @@
+{
+  "scripts": {
+    "skills": "skills",
+    "skills:add": "skills add --skill \"*\" --yes",
+    "skills:check": "skills check",
+    "skills:install": "skills install",
+    "skills:list": "skills list",
+    "skills:update": "skills update --project --yes"
+  }
+}

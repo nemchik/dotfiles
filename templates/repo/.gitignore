@@ -1,0 +1,4 @@
+# AI tooling: Claude Code's worktrees, and the local links `npm run skills:install` makes.
+# A repo that carries no skills keeps only the first line.
+.claude/worktrees/
+.claude/skills/
