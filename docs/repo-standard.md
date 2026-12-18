@@ -29,7 +29,7 @@ The update step and stray-file check from `suitescript-verify`'s tested [`sync-s
 
 ## Plugins that duplicate the skills
 
-A repo that carries all of a plugin's skills turns that plugin off in its committed `.claude/settings.json` ([template](../templates/repo/.claude/settings.json)), under every marketplace ID it comes from: `@claude-plugins-official`, `@mattpocock` and `@synced`. Claude then lists only the **Repo copy**. An ID that isn't installed on a machine is ignored silently. Remove the entries for plugins the repo doesn't carry in full: turning a plugin off hides all of its skills, so a repo or branch that carries only some keeps it on.
+A repo that carries a plugin's skill pack turns that plugin off in its committed `.claude/settings.json` ([template](../templates/repo/.claude/settings.json)), under every marketplace ID it comes from: `@claude-plugins-official`, `@mattpocock` and `@synced`. Claude then lists only the **Repo copy**. An ID that isn't installed on a machine is ignored silently. The **Repo copy** always wins: skill packs are installed whole, and a newer pack may drop a skill on purpose, so a plugin stays off even when its version (an older org-synced copy, say) has a skill the repo's copy doesn't. Remove the entries only for plugins whose pack the repo doesn't carry at all; those stay on, as does every plugin in a folder without its own skills.
 
 No `Skill(...)` deny rules for plugin skills: a denied **Plugin copy** stays listed, and Claude can pick it and fail. Other permission rules stay.
 
@@ -62,6 +62,6 @@ When adding it to a repo with committed CRLF files, renormalize (`git add --reno
 
 1. Copy the files in `templates/repo/` you need. A repo without skills takes only `.gitattributes` and the `.claude/worktrees/` line of `.gitignore`.
 2. For skills: `npm install --save-dev --save-exact skills`, merge `package-scripts.json` into `package.json`, then `npm run skills:add -- <owner/repo>` for each source. Add the update workflow after the repo's own checkout and install steps, and start one run by hand to check it.
-3. Trim `.claude/settings.json` to the plugins the repo carries in full.
+3. Trim `.claude/settings.json` to the plugins whose skill packs the repo carries.
 4. Write a short `docs/agents/skills.md` with the commands, the plugin turn-off and the update workflow; `suitescript-verify`'s is an example.
 5. Delete any link script, wrapper, deny list or `CLAUDE.md`.

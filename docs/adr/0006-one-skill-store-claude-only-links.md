@@ -2,7 +2,7 @@
 
 A repo that carries its own skills commits them once, in `.agents/skills/`, managed by the `skills` CLI and pinned in `skills-lock.json`. Claude Code reads only `.claude/skills/` (checked on 2.1.346: a skill in `.agents/skills/` alone was not listed), so `skills install` links each skill into `.claude/skills/`, which is gitignored. A committed `skills.config.yaml` names `universal` (the `.agents/skills/` store) and `claude-code` as the only targets, in `agents.include` and `agents.default`; with `claude-code` alone, `skills add` copied a new skill into the gitignored `.claude/skills/` and nothing into `.agents/skills/`. Instructions stay in `AGENTS.md` with no `CLAUDE.md`, because Claude Code reads `AGENTS.md` only when no `CLAUDE.md` exists in the folder or above it.
 
-A repo that carries all of a plugin's skills turns that plugin off in its `.claude/settings.json` (`enabledPlugins`, under every marketplace ID it comes from: `@claude-plugins-official`, `@mattpocock` and `@synced`), so only the Repo copy is listed. Deny rules did not do this: a denied Plugin copy stays listed, and Claude can pick it and fail.
+A repo that carries a plugin's skill pack turns that plugin off in its `.claude/settings.json` (`enabledPlugins`, under every marketplace ID it comes from: `@claude-plugins-official`, `@mattpocock` and `@synced`), so only the Repo copy is listed. Deny rules did not do this: a denied Plugin copy stays listed, and Claude can pick it and fail.
 
 ## Considered Options
 
@@ -15,5 +15,5 @@ A repo that carries all of a plugin's skills turns that plugin off in its `.clau
 
 ## Consequences
 
-- Turning a plugin off hides all of its skills in that repo, so a repo turns a plugin off only when it carries the whole plugin. A repo or branch that carries only some of them keeps that plugin on.
+- Turning a plugin off hides all of its skills in that repo, including any that the plugin's version has and the repo's copy lacks. That is intended: skill packs are installed whole, a newer pack may drop a skill on purpose, and the Repo copy wins. A repo or branch that doesn't carry a plugin's pack keeps that plugin on, and so does every folder without its own skills.
 - A git worktree appears to get the main checkout's `.claude/skills/` links, so a stale worktree can show skills its own branch does not carry.
