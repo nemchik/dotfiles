@@ -35,7 +35,7 @@ To move a machine set up before this change, do these before pulling it. Git sto
 
 ## Repo standard
 
-[docs/repo-standard.md](docs/repo-standard.md) states how my repos set up AI tooling (skills, plugins, `AGENTS.md`, ignore lines) and line endings. [`templates/repo/`](templates/repo/) holds the files to start a repo from, and `scripts/scan-repos.sh <owner>...` reports every repo under `~/git` that drifts from it.
+[docs/repo-standard.md](docs/repo-standard.md) states how my repos set up AI tooling (skills, plugins, `AGENTS.md`, ignore lines) and line endings. [`templates/repo/`](templates/repo/) holds the files to start a repo from.
 
 ## Machine-local links
 

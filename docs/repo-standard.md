@@ -1,6 +1,6 @@
 # Repo standard: AI tooling and line endings
 
-How every repo I own sets up AI tooling and line endings. Start a new repo from [`templates/repo/`](../templates/repo/), and run [`scripts/scan-repos.sh`](../scripts/scan-repos.sh) to find repos that drift. Why it looks like this: [ADR 0006](adr/0006-one-skill-store-claude-only-links.md) (skills) and [ADR 0007](adr/0007-lf-in-repos-through-gitattributes.md) (line endings).
+How every repo I own sets up AI tooling and line endings. Start a new repo from [`templates/repo/`](../templates/repo/). Why it looks like this: [ADR 0006](adr/0006-one-skill-store-claude-only-links.md) (skills) and [ADR 0007](adr/0007-lf-in-repos-through-gitattributes.md) (line endings).
 
 ## Skills
 
@@ -64,22 +64,3 @@ When adding it to a repo with committed CRLF files, renormalize (`git add --reno
 2. For skills: `npm install --save-dev --save-exact skills`, merge `package-scripts.json` into `package.json`, then `npm run skills:add -- <owner/repo>` for each source. Add the update workflow after the repo's own checkout and install steps, and start one run by hand to check it.
 3. Trim `.claude/settings.json` to the plugins the repo carries in full.
 4. Delete any link script, wrapper, deny list or `CLAUDE.md`.
-5. Run the scan.
-
-## Scan
-
-```bash
-scripts/scan-repos.sh <owner>...   # default owner: nemchik
-```
-
-It checks every checkout under `~/git` (`SCAN_ROOT` overrides), linked worktrees included, whose `origin` belongs to one of the owners and that has no `upstream` remote, so forks and other people's repos are skipped. It reads only the files on disk, on the branch each checkout has out: no network, no Claude session. A workflow that lives only on another branch is not seen. It reports:
-
-- a `skills.config.yaml` that doesn't name exactly `universal` and `claude-code`, or a repo with `.agents/skills/` and no config;
-- missing or extra AI ignore lines;
-- deny rules for plugin skills;
-- any `CLAUDE.md` in or above the repo;
-- link scripts, skills wrappers, and `skills*` npm scripts that don't call the CLI directly;
-- `AI_AGENT` set anywhere but a skills workflow's update step, and an update step without it;
-- a `.gitattributes` without `* text=auto eol=lf` or the CRLF lines for `*.bat` and `*.cmd`.
-
-It exits 1 when any repo drifts. It does not check the plugin turn-off, which depends on what the repo carries, or anything that needs a clone, `npm ci` or Claude: those checks run by hand per repo.
