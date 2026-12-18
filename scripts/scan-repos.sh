@@ -11,7 +11,7 @@ owners=("$@")
 [ ${#owners[@]} -eq 0 ] && owners=(nemchik)
 
 # Ignore lines that belong to an AI tool: agent folders, instruction files, skills files.
-ai_line='(^|/)\.(claude|agents|cursor|windsurf|codex|gemini|aider|continue|kiro|roo|cline|clinerules|opencode|goose|junie|trae)([^a-z]|$)|(^|/)(CLAUDE|AGENTS)(\.local)?\.md$|(^|/)agent/skills|skills-lock\.json'
+ai_ignore_pattern='(^|/)\.(claude|agents|cursor|windsurf|codex|gemini|aider|continue|kiro|roo|cline|clinerules|opencode|goose|junie|trae)([^a-z]|$)|(^|/)(CLAUDE|AGENTS)(\.local)?\.md$|(^|/)agent/skills|skills-lock\.json'
 
 # Prints one finding per step of a GitHub workflow: "update-without-agent <line>" for a step that runs the skills
 # update without AI_AGENT, "agent-outside <line>" for AI_AGENT set anywhere but a skills update step.
@@ -90,7 +90,7 @@ check_repo() {
     # AI ignore lines in the root .gitignore: .claude/worktrees/ always, .claude/skills/ when the repo carries skills.
     want=(.claude/worktrees/)
     $carries_skills && want+=(.claude/skills/)
-    have=$(sed -e 's/\r$//' -e 's/[[:space:]]*$//' -e 's#^/##' "$repo/.gitignore" 2>/dev/null | grep -Ev '^(#|$)' | grep -E "$ai_line")
+    have=$(sed -e 's/\r$//' -e 's/[[:space:]]*$//' -e 's#^/##' "$repo/.gitignore" 2>/dev/null | grep -Ev '^(#|$)' | grep -E "$ai_ignore_pattern")
     for line in "${want[@]}"; do
         grep -qxF "$line" <<<"$have" || findings+=(".gitignore: missing $line")
     done

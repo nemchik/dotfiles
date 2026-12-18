@@ -8,7 +8,19 @@ A repo that carries skills commits each one once, in `.agents/skills/`, managed 
 
 - **`skills.config.yaml`** ([template](../templates/repo/skills.config.yaml)) is committed and names `universal` (the `.agents/skills/` store) and `claude-code`, and nothing else, in both `agents.include` and `agents.default`. `install` and `add` read it. Both are needed: with `claude-code` alone, `add` copies a new skill into the gitignored `.claude/skills/` and writes nothing to `.agents/skills/`.
 - **npm scripts** ([template](../templates/repo/package-scripts.json)): `skills`, `skills:add`, `skills:check`, `skills:install`, `skills:list` and `skills:update`, each calling the `skills` binary directly. No wrapper script, no link script, no agent flags on `add`, and no `install` after `update` (the links point at the `.agents/skills/` folders, and `update` adds no new skills).
-- **Update workflow** ([template](../templates/repo/.github/workflows/sync-skills.yml)): runs `npm run skills:update` weekly with `AI_AGENT: claude` on that step, and nowhere else. `skills update` ignores `skills.config.yaml`, and a skill missing from `.agents/skills/` would go to every agent a CI runner detects. A step after it fails when anything outside `.agents/skills/` and `skills-lock.json` changed. Locally no variable is needed.
+- **Update workflow**: runs `npm run skills:update` weekly and opens a pull request, with `AI_AGENT: claude` on the update step and nowhere else. `skills update` ignores `skills.config.yaml`, and a skill missing from `.agents/skills/` would go to every agent a CI runner detects. A step after it fails when anything outside `.agents/skills/` and `skills-lock.json` changed. Locally no variable is needed. The two steps:
+
+  ```yaml
+  # `skills update` ignores skills.config.yaml. A skill missing from `.agents/skills/` would go to
+  # every agent the runner detects (all of them); AI_AGENT=claude limits it to Claude Code.
+  - run: npm run skills:update
+    env:
+      AI_AGENT: claude
+  - name: Fail on files outside the skills
+    run: |
+      stray=$(git status --porcelain | grep -vE " (\.agents/skills/|skills-lock\.json)" || true)
+      if [ -n "$stray" ]; then echo "$stray"; exit 1; fi
+  ```
 - **Repo docs**: each skills repo keeps a short `docs/agents/skills.md` with the commands, the plugin turn-off and the update workflow, so contributors without these dotfiles can follow it.
 
 ## Plugins that duplicate the skills
@@ -45,7 +57,7 @@ When adding it to a repo with committed CRLF files, renormalize (`git add --reno
 ## Starting or fixing a repo
 
 1. Copy the files in `templates/repo/` you need. A repo without skills takes only `.gitattributes` and the `.claude/worktrees/` line of `.gitignore`.
-2. For skills: `npm install --save-dev --save-exact skills`, merge `package-scripts.json` into `package.json`, then `npm run skills:add -- <owner/repo>` for each source. Adapt the workflow's setup steps to the repo's own.
+2. For skills: `npm install --save-dev --save-exact skills`, merge `package-scripts.json` into `package.json`, then `npm run skills:add -- <owner/repo>` for each source. Add the update workflow after the repo's own checkout and install steps, and start one run by hand to check it.
 3. Trim `.claude/settings.json` to the plugins the repo carries in full.
 4. Delete any link script, wrapper, deny list or `CLAUDE.md`.
 5. Run the scan.
@@ -56,7 +68,7 @@ When adding it to a repo with committed CRLF files, renormalize (`git add --reno
 scripts/scan-repos.sh <owner>...   # default owner: nemchik
 ```
 
-It checks every checkout under `~/git` (`SCAN_ROOT` overrides), linked worktrees included, whose `origin` belongs to one of the owners and that has no `upstream` remote, so forks and other people's repos are skipped. It reads only the files on disk: no network, no Claude session. It reports:
+It checks every checkout under `~/git` (`SCAN_ROOT` overrides), linked worktrees included, whose `origin` belongs to one of the owners and that has no `upstream` remote, so forks and other people's repos are skipped. It reads only the files on disk, on the branch each checkout has out: no network, no Claude session. A workflow that lives only on another branch is not seen. It reports:
 
 - a `skills.config.yaml` that doesn't name exactly `universal` and `claude-code`, or a repo with `.agents/skills/` and no config;
 - missing or extra AI ignore lines;
