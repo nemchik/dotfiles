@@ -1,0 +1,13 @@
+{
+  "enabledPlugins": {
+    "mattpocock-skills@claude-plugins-official": false,
+    "mattpocock-skills@mattpocock": false,
+    "mattpocock-skills@synced": false,
+    "netsuite-ai-companion@claude-plugins-official": false,
+    "netsuite-ai-companion@synced": false,
+    "netsuite-finance-analyst@claude-plugins-official": false,
+    "netsuite-finance-analyst@synced": false,
+    "netsuite-suitecloud@claude-plugins-official": false,
+    "netsuite-suitecloud@synced": false
+  }
+}

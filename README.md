@@ -33,6 +33,10 @@ To move a machine set up before this change, do these before pulling it. Git sto
 2. Delete the `~/.gitconfig`, `~/.gitattributes` and (outside Windows) `~/.gitconfig-codespaces` links, and put the saved settings in a new, real `~/.gitconfig`.
 3. Pull, then run `./setup.sh symlinks` or `./setup.ps1`.
 
+## Repo standard
+
+[docs/repo-standard.md](docs/repo-standard.md) states how my repos set up AI tooling (skills, plugins, `AGENTS.md`, ignore lines) and line endings. [`templates/repo/`](templates/repo/) holds the files to start a repo from, and `scripts/scan-repos.sh <owner>...` reports every repo under `~/git` that drifts from it.
+
 ## Machine-local links
 
 Some folders under `config/.claude/work/` or `config/.claude/oss/` live elsewhere, for example in a synced cloud folder that doubles as their backup. Link them once by hand on the machines that need them. Their contents are gitignored. On Windows:
