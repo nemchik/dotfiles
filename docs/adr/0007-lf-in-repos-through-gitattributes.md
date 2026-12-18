@@ -1,6 +1,6 @@
 # LF in repos through .gitattributes, not through each person's autocrlf
 
-Repos I own that others work in pin line endings in `.gitattributes` with `* text=auto eol=lf`, plus `*.bat` and `*.cmd` as CRLF, which `cmd.exe` needs. `* text=auto` alone still lets a contributor with `core.autocrlf=true` (the Git for Windows default) check out CRLF, and then Biome and `.editorconfig` fight it. The shared Git config keeps `core.autocrlf = input` and the global attributes file pins nothing, so repos that want CRLF, and forks whose maintainers decide for themselves, are left alone.
+Repos I own pin line endings in `.gitattributes` with `* text=auto eol=lf`, plus `*.bat` and `*.cmd` as CRLF, which `cmd.exe` needs. `* text=auto` alone still lets a contributor with `core.autocrlf=true` (the Git for Windows default) check out CRLF, and then Biome and `.editorconfig` fight it. The shared Git config keeps `core.autocrlf = input` and the global attributes file pins nothing, so repos that want CRLF, and forks whose maintainers decide for themselves, are left alone.
 
 ## Considered Options
 

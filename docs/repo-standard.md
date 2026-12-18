@@ -13,7 +13,7 @@ A repo that carries skills commits each one once, in `.agents/skills/`, managed 
 
 ### Update workflow steps
 
-After the repo's own checkout and install steps:
+The update step and stray-file check from `suitescript-verify`'s tested [`sync-skills.yml`](https://github.com/nemchik/suitescript-verify/blob/main/.github/workflows/sync-skills.yml), which also has the schedule, permissions and the step that opens the pull request. They go after the repo's own checkout and install steps:
 
 ```yaml
 # `skills update` ignores skills.config.yaml. A skill missing from `.agents/skills/` would go to
@@ -63,4 +63,5 @@ When adding it to a repo with committed CRLF files, renormalize (`git add --reno
 1. Copy the files in `templates/repo/` you need. A repo without skills takes only `.gitattributes` and the `.claude/worktrees/` line of `.gitignore`.
 2. For skills: `npm install --save-dev --save-exact skills`, merge `package-scripts.json` into `package.json`, then `npm run skills:add -- <owner/repo>` for each source. Add the update workflow after the repo's own checkout and install steps, and start one run by hand to check it.
 3. Trim `.claude/settings.json` to the plugins the repo carries in full.
-4. Delete any link script, wrapper, deny list or `CLAUDE.md`.
+4. Write a short `docs/agents/skills.md` with the commands, the plugin turn-off and the update workflow; `suitescript-verify`'s is an example.
+5. Delete any link script, wrapper, deny list or `CLAUDE.md`.
