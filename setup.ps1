@@ -90,7 +90,12 @@ function New-SymbolicLink {
         return
     }
     if ($existing) {
-        if ($existing.PSIsContainer) {
+        # A link to nothing has nothing to copy; move it away like setup.sh does.
+        # Test-Path reports a broken link as present, so check its target.
+        if ($existing.LinkType -and !(Test-Path -LiteralPath ([IO.Path]::Combine((Split-Path $destination), @($existing.Target)[0])))) {
+            $copied = $true
+        }
+        elseif ($existing.PSIsContainer) {
             # /SJ keeps junctions as junctions. Symbolic links are copied as their contents,
             # because robocopy can't create them without administrator rights.
             # /R:0 /W:0 fail at once instead of retrying.

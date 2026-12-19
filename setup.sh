@@ -33,7 +33,8 @@ declare -a home_files=(
 )
 
 install_arch() {
-    sudo pacman -y -S "${common_packages[@]}" github-cli || true
+    # Arch names golang "go". -S without -y: a refresh without -u is a partial upgrade.
+    sudo pacman -S --needed --noconfirm "${common_packages[@]/#golang/go}" github-cli || true
 }
 
 install_fedora() {
