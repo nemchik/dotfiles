@@ -6,10 +6,12 @@ disable-model-invocation: true
 
 # Merged
 
-Clean up after a merge. Act on your own for local, reversible-enough git housekeeping when you are confident. Confirm anything that posts or changes something outside git.
+Clean up after a merge. Act on your own for git housekeeping, local or remote, when you are highly confident; when you aren't, such as when the checks below don't settle whether a branch can or should be deleted, ask me. A branch that fails a check is kept and reported, not asked about. Confirm anything that posts or changes something outside git.
 
 ## Never touch
 
+- These branches, local or remote: the default branch, a protected branch, one the repo's docs describe as long-lived, the head of another open PR, and the base of any open or merged PR.
+- The remote copy of a branch whose PR someone else opened (its `author` isn't `gh api user --jq .login`).
 - A branch with commits that are in no merged PR and not in the default branch (check with `git cherry <default> <branch>`; a `+` line is unique work).
 - A dirty worktree (`git -C <path> status --porcelain` is not empty), and stashes.
 - A worktree whose path is not reachable from this environment. From a VM, WSL or container, worktrees registered with Windows paths (`C:/...`) look prunable. Don't run `git worktree prune` and don't remove them; report them as kept.
@@ -22,13 +24,13 @@ GitHub closes a PR's `Closes #N` tickets only when it merges into the default br
 
 ## Steps
 
-1. **Orient.** `git fetch --prune origin`. Find the default branch and repo settings with `gh repo view --json defaultBranchRef,deleteBranchOnMerge`. The target branch is the argument, else the current branch.
-2. **Verify the merge.** `gh pr list --state merged --head <branch> --json number,headRefOid,mergedAt,baseRefName`. You are confident only when a PR is merged and the local branch tip equals its `headRefOid` or is an ancestor of it. Squash merges hide this from `git branch --merged`, so use the PR, not the graph. If not confident, stop and report.
+1. **Orient.** `git fetch --prune origin`. Find the default branch with `gh repo view --json defaultBranchRef`. The target branch is the argument, else the current branch.
+2. **Verify the merge.** `gh pr list --state merged --head <branch> --json number,author,headRefOid,mergedAt,baseRefName`. The merge is verified only when a PR is merged and the local branch tip equals its `headRefOid` or is an ancestor of it. Squash merges hide this from `git branch --merged`, so use the PR, not the graph. If it isn't verified, stop and report. Then check the branch against **Never touch**: the repo's `AGENTS.md` and the docs it points to, `gh pr list --state open` with `--head <branch>` and again with `--base <branch>`, `gh pr list --state merged --base <branch>`, and `gh api 'repos/{owner}/{repo}/branches/<branch>' --jq .protected` (covers branch protection and rulesets; a 404 means no such branch there).
 3. **Update the base branch.** Switch to the PR's `baseRefName` (or use the worktree that has it) and `git pull --ff-only`. If the switch would carry uncommitted changes, stop and report them.
-4. **Remote branch.** If `deleteBranchOnMerge` is true, check that the remote branch is gone (`git ls-remote --heads origin <branch>`). If it still exists, the setting didn't fire: `git push origin --delete <branch>`.
+4. **Remote branch.** Get its tip with `git ls-remote origin refs/heads/<branch>`; no output means it is already gone, so carry on. Delete it only when the tip equals the PR's `headRefOid` or is an ancestor of it: `git push --force-with-lease=<branch>:<tip> origin --delete <branch>`. The lease refuses the delete if someone pushed since; keep the branch then.
 5. **Local branch.** `git branch -D <branch>` (`-D` because squash merges are not ancestors).
 6. **Worktrees.** `git worktree list --porcelain`. Remove each clean, reachable worktree whose branch you just deleted or that has no branch left: `git worktree remove <path>`.
-7. **Sweep.** Repeat steps 2 and 4 to 6 for other local branches whose upstream is `gone` and that pass step 2. Anything that fails a check is kept.
+7. **Sweep.** Repeat steps 2 and 4 to 6 for every other local branch. Anything that fails a check is kept.
 8. **Non-local follow-ups.** Linked issues still open, criteria not ticked, PR comments to answer: draft the change locally, show it, and act only after the user confirms. Never post without confirmation. When the PR's base isn't the default branch, decide its tickets by **Where the work landed**.
 
 ## Report
@@ -36,5 +38,5 @@ GitHub closes a PR's `Closes #N` tickets only when it merges into the default br
 End with exactly three short sections:
 
 - **Removed:** branches (local/remote) and worktrees.
-- **Kept:** each with the reason (unmerged work, dirty, unreachable path, not confident).
+- **Kept:** each with the reason (such as unmerged work, commits pushed after the merge, protected, someone else's PR, dirty, unreachable path).
 - **Uncommitted changes:** per worktree, or "none".
