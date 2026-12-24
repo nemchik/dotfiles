@@ -1,0 +1,44 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "assist": {
+    "actions": {
+      "preset": "recommended",
+      "source": {
+        "useSortedKeys": "on"
+      }
+    },
+    "enabled": true
+  },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": [
+      "**",
+      "!config/.claude/settings.json",
+      "!config/PowerShell/powershell.config.json",
+      "!config/Terminal/settings.json"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "useEditorconfig": true
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended"
+    }
+  },
+  "markdown": {
+    "formatter": {
+      "formatEmbeds": false
+    },
+    "parser": {
+      "frontmatter": true
+    }
+  },
+  "vcs": {
+    "clientKind": "git",
+    "enabled": true,
+    "useIgnoreFile": true
+  }
+}

@@ -43,7 +43,6 @@ Open with one or two sentences: this sets up their Personal instructions, a shor
     - task tracker (Asana, Jira, Linear)
 
     Name the kinds with nothing connected. Then work through these, in order:
-
     1. Whether they want to connect anything now (suggest the missing kinds; "not now" is fine). In the Claude app, they turn it on for this chat from the tools menu in the message box; in Claude Code, a connector added in the Claude app arrives with a new session. Check that you can reach it. If you cannot, tell them to start a new chat (or session) and run this again: nothing has been answered yet, so nothing is lost.
     2. Anywhere else they want you to look. Take their list as given.
     3. Permission for each source, one source per message. A source is one connection or history: a connector that covers two kinds (chat and meetings) is one question. Past chats in the Claude app: if you cannot search them, tell them to turn on **Search and reference chats** in **Settings** > **Your Claude** (older layout: **Settings** > **Memory**), wait for them to confirm, then check again.

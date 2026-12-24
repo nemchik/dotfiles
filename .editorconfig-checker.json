@@ -1,5 +1,5 @@
 {
-  "_comment": "Excludes the two App-owned files (see GLOSSARY.md): Windows Terminal and pwsh rewrite them on their own, so the app decides their formatting.",
+  "_comment": "Excludes two of the App-owned files (see GLOSSARY.md): Windows Terminal and pwsh rewrite them on their own, so the app decides their formatting.",
   "Exclude": [
     "^config/Terminal/settings[.]json$",
     "^config/PowerShell/powershell[.]config[.]json$"
