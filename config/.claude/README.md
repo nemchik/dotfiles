@@ -4,17 +4,17 @@ Portable Claude Code user config. Setup links this whole folder to `~/.claude` (
 
 ## Layout
 
-| Path | What it is |
-| --- | --- |
-| `CLAUDE.md` | Global rules, including how the agent routes between skills with ask-matt. |
-| `.gitignore` | The allowlist. |
-| `settings.json` | User settings. Claude Code also writes here (plugins, `/config` changes), so expect diffs to review. |
-| `hooks/fnm-bash.sh` | SessionStart hook: gives the Bash tool the fnm variables its shell snapshot drops, through `CLAUDE_ENV_FILE` (see `docs/adr/0002`). |
-| `hooks/fnm-powershell.sh` | PreToolUse hook: gives the PowerShell tool the repo's Node through `config/PowerShell/fnm.ps1` (see `docs/adr/0002`). |
-| `skills/merged/` | `/merged`: post-merge branch and worktree cleanup. |
+| Path                            | What it is                                                                                                                                                                       |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLAUDE.md`                     | Global rules, including how the agent routes between skills with ask-matt.                                                                                                       |
+| `.gitignore`                    | The allowlist.                                                                                                                                                                   |
+| `settings.json`                 | User settings. Claude Code also writes here (plugins, `/config` changes), so expect diffs to review.                                                                             |
+| `hooks/fnm-bash.sh`             | SessionStart hook: gives the Bash tool the fnm variables its shell snapshot drops, through `CLAUDE_ENV_FILE` (see `docs/adr/0002`).                                              |
+| `hooks/fnm-powershell.sh`       | PreToolUse hook: gives the PowerShell tool the repo's Node through `config/PowerShell/fnm.ps1` (see `docs/adr/0002`).                                                            |
+| `skills/merged/`                | `/merged`: post-merge branch and worktree cleanup.                                                                                                                               |
 | `skills/personal-instructions/` | `/personal-instructions`: an interview that drafts the person's Personal instructions and saves them to Claude settings and Claude Code. Model-invocable on purpose (see below). |
-| `work/`, `oss/` | Private notes per context, each folder optionally indexed by its own `README.md`. Only the folders are tracked. |
-| everything else | Runtime state written by Claude Code, never tracked. |
+| `work/`, `oss/`                 | Private notes per context, each folder optionally indexed by its own `README.md`. Only the folders are tracked.                                                                  |
+| everything else                 | Runtime state written by Claude Code, never tracked.                                                                                                                             |
 
 ## Skills meant for claude.ai too
 
