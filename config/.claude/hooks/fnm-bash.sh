@@ -30,7 +30,16 @@ for name in "${names[@]}" path_prefix; do
     [[ "${!name}" != *\'* ]] || exit 0
 done
 
+# SessionStart fires again on resume, /clear and compaction, with the same file.
+# Keep only what this hook didn't write: repeated blocks grow until Claude Code
+# on Windows refuses to run Bash commands.
+kept=""
+if [[ -f "${CLAUDE_ENV_FILE}" ]]; then
+    kept="$(grep -Ev "^export ((FNM_[A-Z_]+|COREPACK_ENABLE_DOWNLOAD_PROMPT)='|PATH='[^']*fnm_multishells)" "${CLAUDE_ENV_FILE}")"
+fi
+
 {
+    [[ -z "${kept}" ]] || printf '%s\n' "${kept}"
     # Claude Code drops backslashes when it loads the file, even escaped ones, so
     # write Windows paths with forward slashes and quote with single quotes.
     for name in "${names[@]}"; do
@@ -41,4 +50,4 @@ done
         printf "export %s='%s'\n" "${name}" "${value}"
     done
     printf "export PATH='%s'\"\${PATH}\"\n" "${path_prefix}"
-} >>"${CLAUDE_ENV_FILE}"
+} >"${CLAUDE_ENV_FILE}"
