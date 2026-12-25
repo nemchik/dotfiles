@@ -42,7 +42,7 @@ install_fedora() {
 
 install_debian() {
     sudo apt -y update
-    sudo apt -y install "${common_packages[@]}" gh || true
+    sudo apt -y install "${common_packages[@]}" gh xz-utils || true
 }
 
 install_termux() {
