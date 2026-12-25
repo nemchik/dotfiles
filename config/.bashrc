@@ -76,7 +76,9 @@ if ! shopt -oq posix; then
 fi
 
 # starship
-eval "$(starship init bash || true)"
+if command -v starship >/dev/null 2>&1; then
+  eval "$(starship init bash || true)"
+fi
 
 # fnm completions (the rest of fnm is set up at the top, from ~/.fnmrc)
 if command -v fnm >/dev/null 2>&1; then
