@@ -1,47 +1,49 @@
-# Moves a Windows machine set up before December 2026 to the current layout. Safe to run twice.
-# Delete this file once every machine is migrated.
+# Moves a Windows home set up before December 2026 to the current layout. Safe to run twice.
+# migrate.sh does the same on Linux and WSL. Delete both once every machine is migrated.
 #
-# In PowerShell 7, from this clone:
-# 1. If you haven't pulled yet: git fetch; git checkout origin/main -- migrate.ps1
-# 2. ./migrate.ps1
+# In each clone of this repo (on Windows, use PowerShell 7):
+# 1. If you haven't pulled yet: git fetch; git -c core.autocrlf=input checkout origin/main -- migrate.ps1 migrate.sh
+# 2. On Windows: ./migrate.ps1. On Linux and WSL: ./migrate.sh. If both use this clone, run both before going on.
 # 3. git pull --rebase --autostash
-# 4. ./setup.ps1
+# 4. On Windows: ./setup.ps1. On Linux and WSL: ./setup.sh symlinks
 
 Set-Location $PSScriptRoot
+$old = "config/.gitconfig"
 $gitconfig = Join-Path $env:USERPROFILE ".gitconfig"
-$pulled = !(Test-Path config/.gitconfig)
-
-# Links into this repo that setup no longer makes. After a pull they point to nothing, and Git fails on a broken ~/.gitconfig link.
-$old_links = ".gitconfig", ".gitattributes", ".lefthookrc" |
+$links = ".gitconfig", ".gitattributes", ".lefthookrc" |
     ForEach-Object { Get-Item -LiteralPath (Join-Path $env:USERPROFILE $_) -Force -ErrorAction SilentlyContinue } |
     Where-Object { $_.LinkType -and @($_.Target)[0] -like "*\config\$($_.Name)" }
-$linked = $old_links.Name -contains ".gitconfig"
 
-# Tools wrote this machine's Git settings through the link, so they are uncommitted edits to config/.gitconfig.
-$edits = $linked -and !$pulled -and (git status --porcelain -- config/.gitconfig)
-if ($edits) {
-    git stash push --message "old ~/.gitconfig" -- config/.gitconfig
-    if ($LASTEXITCODE) { throw "Could not stash config/.gitconfig, so nothing was changed." }
-}
+if ($links.Name -contains ".gitconfig") {
+    $new = New-TemporaryFile
+    $env:GIT_CONFIG_GLOBAL = $new # Git fails if the old ~/.gitconfig link is broken
+    try {
+        # Tools wrote this machine's settings through the link: as edits, or as a new file if that was after the pull.
+        git diff --quiet HEAD -- $old
+        if ($LASTEXITCODE) {
+            git stash push --message autostash -- $old
+            if ($LASTEXITCODE) { throw "Could not stash $old, so nothing was changed." }
+        }
+        if ((Test-Path $old) -and !(git ls-files $old)) { Copy-Item $old $new }
 
-$old_links | Remove-Item -Force -Verbose
-if (!$linked) { return }
-New-Item -ItemType File -Path $gitconfig | Out-Null
-
-if ($pulled) {
-    # The pull that broke Git stashed those edits, then lost track of the stash. List the newest lost one again.
-    # It can be from an earlier pull if this one had no edits, so the settings need a look.
-    $edits = (git fsck --no-reflogs --unreachable 2>$null) -replace '^unreachable \w+ ' |
-        git log --stdin --no-walk -1 --format=%H --grep='^On .*: autostash$' -- config/.gitconfig
-    if ($edits) { git stash store --message "autostash lost by git pull" $edits }
-}
-
-if ($edits) {
-    $shared = git config --blob 'stash@{0}^:config/.gitconfig' --list
-    git config --blob 'stash@{0}:config/.gitconfig' --list | Where-Object { $_ -cnotin $shared } | ForEach-Object {
-        $key, $value = $_ -split "=", 2
-        git config --file $gitconfig --add $key $value
+        # Take the edits from the newest stash that has them: the one above, or one that a pull or the other script made.
+        $stash = @(git for-each-ref --format='%(objectname)' refs/stash) +
+            ((git fsck --no-reflogs --unreachable 2>$null) -replace '^unreachable \w+ ') |
+            git log --stdin --no-walk -1 --format=%H --grep='^On .*: autostash$' -- $old
+        if ($stash) {
+            if ($stash -ne (git rev-parse --quiet --verify refs/stash)) { git stash store --message autostash $stash }
+            $shared = git config --blob "${stash}^:$old" --list
+            git config --blob "${stash}:$old" --list | Where-Object { $_ -cnotin $shared } | ForEach-Object {
+                $key, $value = $_ -split "=", 2
+                git config --file $new --add $key $value
+            }
+        }
     }
-    Write-Output "Copied these settings to $gitconfig; check them. 'git stash list' still has all the edits."
+    finally { Remove-Item Env:GIT_CONFIG_GLOBAL }
+
+    Remove-Item -LiteralPath $gitconfig -Force
+    Move-Item $new $gitconfig
+    Write-Output "These settings are now in ~/.gitconfig; check them. 'git stash list' may still have the original edits."
     git config --file $gitconfig --list
 }
+$links | Where-Object Name -ne ".gitconfig" | Remove-Item -Force -Verbose

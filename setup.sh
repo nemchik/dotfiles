@@ -118,17 +118,12 @@ setup_symlinks() {
         fi
     done
     # Git writes --global changes to ~/.gitconfig only if it can read it, otherwise into the repo (docs/adr/0001).
-    # A broken link counts as missing; it's removed first so touch doesn't create its target.
-    [[ -e "${HOME}/.gitconfig" ]] || { rm -f "${HOME}/.gitconfig" && touch "${HOME}/.gitconfig"; }
+    [[ -e "${HOME}/.gitconfig" || -L "${HOME}/.gitconfig" ]] || touch "${HOME}/.gitconfig"
     for file in "${home_files[@]}"; do
         if backup_item "${PWD}/config/${file}" "${HOME}/${file}"; then
             ln -sfnv "${PWD}/config/${file}" "${HOME}"/ || true
         fi
     done
-    # LEFTHOOK_BIN replaced ~/.lefthookrc (docs/adr/0003), so drop the old link into this repo.
-    if [[ "$(readlink "${HOME}/.lefthookrc" || true)" == "${PWD}/config/.lefthookrc" ]]; then
-        rm -v "${HOME}/.lefthookrc"
-    fi
     if [[ -d "${backup_dir}" ]]; then
         echo -e "\u001b[36;1m Originals are in ${backup_dir}; review unstaged changes in the repo. \u001b[0m"
     fi

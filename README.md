@@ -27,7 +27,7 @@ The shared Git config is `config/git/`, linked to `~/.config/git/`. `~/.gitconfi
 
 `git config --global --list` shows only `~/.gitconfig`. To see every setting and the file it comes from, run `git config --list --show-origin`.
 
-On a Windows machine set up before December 2026, follow the steps at the top of [migrate.ps1](migrate.ps1) before pulling.
+On a machine set up before December 2026, follow the steps at the top of [migrate.ps1](migrate.ps1) before pulling. They cover Windows, Linux and WSL.
 
 ## Repo standard
 
