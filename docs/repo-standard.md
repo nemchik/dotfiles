@@ -6,7 +6,7 @@ The rules for AI tooling and line endings in every repo I own. The reasons are i
 
 A repo that carries skills commits each one once, in `.agents/skills/`, managed by the [`skills`](https://github.com/vercel-labs/skills) CLI (pinned in `devDependencies`, kept current by Renovate) and locked in `skills-lock.json`. `skills install` links them into the gitignored `.claude/skills/`: junctions on Windows, symlinks elsewhere.
 
-- **`skills.config.yaml`** ([template](../templates/repo/skills.config.yaml)) is committed and names only the template's two targets. `install` and `add` read it.
+- **`skills.config.yaml`** ([template](../templates/repo/skills.config.yaml)) is committed and names only two targets, `universal` and `claude-code`. `install` and `add` read it.
 - **npm scripts** ([template](../templates/repo/package-scripts.json)) call the `skills` binary directly. No wrapper script, no link script, no agent flags on `add`, and no `install` after `update` (the links point at the `.agents/skills/` folders, and `update` adds no new skills).
 - **Update workflow**: runs `npm run skills:update` weekly and opens a pull request, with `AI_AGENT: claude` on the update step and nowhere else, then checks for stray files ([steps](#update-workflow-steps)).
 - **Repo docs**: a short `docs/agents/skills.md` with the commands, the plugin turn-off and the update workflow, so contributors without these dotfiles can follow it.
@@ -39,7 +39,7 @@ No `Skill(...)` deny rules for plugin skills. Other permission rules stay.
 
 ## Ignore lines
 
-The root `.gitignore` has the [template](../templates/repo/.gitignore)'s AI lines, and no other `.agents`, `.claude`, `.cursor` or similar entry.
+The root `.gitignore` has the [template](../templates/repo/.gitignore)'s AI lines that apply, and no other `.agents`, `.claude`, `.cursor` or similar entry.
 
 ## Line endings
 

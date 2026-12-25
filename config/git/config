@@ -33,7 +33,7 @@
   # Use filesystem monitoring to avoid re-scanning unchanged paths.
   fsmonitor = true
 
-  # Store and use commit-graph data for faster history and reachability queries. Git's default, set on purpose.
+  # Use commit-graph data for faster history and reachability queries. Git's default, set on purpose.
   commitGraph = true
 
   # Check out line endings as stored and turn stray CRLF into LF on commit, so LF-only formatters don't rewrite CRLF checkouts.

@@ -1,6 +1,6 @@
 # config/.claude
 
-Portable Claude Code user config. Setup links this whole folder to `~/.claude`, so Claude Code's runtime files land here too. [`.gitignore`](.gitignore) is an allowlist that keeps them out of git. To track something new outside `hooks/`, add it there. Never `git add -f` anything here.
+Portable Claude Code user config. Setup links this whole folder to `~/.claude`, so Claude Code's runtime files land here too. [`.gitignore`](.gitignore) is an allowlist that keeps them out of git. To track something new, add it there. Never `git add -f` anything here.
 
 What the tree doesn't show:
 

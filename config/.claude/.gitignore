@@ -9,9 +9,10 @@
 !/README.md
 !/settings.json
 
-# Own hooks.
+# Own hooks, a line each. Anything else in hooks/ stays ignored.
 !/hooks/
-!/hooks/**
+!/hooks/fnm-bash.sh
+!/hooks/fnm-powershell.sh
 
 # Own skills only, a pair of lines each. Third-party skills installed into skills/ stay ignored.
 !/skills/
