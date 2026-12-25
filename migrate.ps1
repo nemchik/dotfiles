@@ -4,7 +4,7 @@
 # 2. Windows (PowerShell 7): git show origin/main:migrate.ps1 | Out-String | Invoke-Expression
 #    Linux or WSL: git show origin/main:migrate.sh | bash
 #    If Windows and WSL share the clone, run both.
-# 3. Check the settings it printed, then: git checkout -- config/.gitconfig
+# 3. If it printed an error, stop. Otherwise check the settings it printed, then: git checkout -- config/.gitconfig
 # 4. git pull --autostash
 # 5. Windows: ./setup.ps1. Linux or WSL: ./setup.sh symlinks
 
