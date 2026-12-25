@@ -5,7 +5,6 @@ IFS=$'\n\t'
 declare -a common_packages=(
     curl
     git
-    golang
     grep
     htop
     jq
@@ -13,7 +12,7 @@ declare -a common_packages=(
     rsync
     sed
     shellcheck
-    # shfmt # requires ubuntu 22.04
+    shfmt
     tmux
     unzip
     wget
@@ -33,8 +32,8 @@ declare -a home_files=(
 )
 
 install_arch() {
-    # Arch names golang "go". -S without -y: a refresh without -u is a partial upgrade.
-    sudo pacman -S --needed --noconfirm "${common_packages[@]/#golang/go}" github-cli || true
+    # -S without -y: a refresh without -u is a partial upgrade.
+    sudo pacman -S --needed --noconfirm "${common_packages[@]}" github-cli || true
 }
 
 install_fedora() {
@@ -50,63 +49,31 @@ install_termux() {
     pkg install -y "${common_packages[@]}" getconf gh openssh termux-tools || true
 }
 
-install_mac() {
-    if ! command -v brew >/dev/null 2>&1; then
-        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-        eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"
-    fi
-    # Homebrew names golang "go".
-    brew install "${common_packages[@]/#golang/go}" gh || true
-}
-
-get_system_info() {
-    # shellcheck source=/dev/null
-    [[ -e /etc/os-release ]] && source /etc/os-release && echo "${ID:-Unknown}" && return
-    # shellcheck source=/dev/null
-    [[ -e /etc/lsb-release ]] && source /etc/lsb-release && echo "${DISTRIB_ID:-Unknown}" && return
-    [[ "$(uname || true)" == "Darwin" ]] && echo "mac" && return
-    [[ "$(uname -o || true)" == "Android" ]] && echo "termux" && return
-}
-
 install_packages() {
-    system_kind=$(get_system_info)
-    echo -e "\u001b[7m Installing packages for ${system_kind}...\u001b[0m"
-
-    case "${system_kind}" in
-        manjaro) install_arch ;;
-        arch) install_arch ;;
-        ubuntu) install_debian ;;
-        debian) install_debian ;;
+    echo -e "\u001b[7m Installing packages...\u001b[0m"
+    # shellcheck source=/dev/null
+    [[ -e /etc/os-release ]] && source /etc/os-release
+    # Termux has no os-release; its uname -o prints Android.
+    case "${ID:-$(uname -o)}" in
+        arch | manjaro) install_arch ;;
+        debian | kali | pop | ubuntu) install_debian ;;
         fedora | fedora-asahi-remix) install_fedora ;;
-        pop) install_debian ;;
-        kali) install_debian ;;
-        termux) install_termux ;;
-        mac) install_mac ;;
+        Android) install_termux ;;
         *) echo "Unknown system!" && exit 1 ;;
     esac
-
 }
 
 install_fnm() {
     echo -e "\u001b[7m Installing fnm...\u001b[0m"
     curl -fsSL https://fnm.vercel.app/install | bash -s -- --skip-shell
-    mkdir -p "${HOME}/.local/share/fnm"
 }
 
 install_fonts() {
     echo -e "\u001b[7m Installing fonts...\u001b[0m"
     local fonts_dir="${HOME}/.local/share/fonts"
-    if [[ "$(uname)" == "Darwin" ]]; then
-        fonts_dir="${HOME}/Library/Fonts"
-    fi
     mkdir -p "${fonts_dir}"
     curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/GeistMono.tar.xz | tar -xJ -C "${fonts_dir}"
     curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.tar.xz | tar -xJ -C "${fonts_dir}"
-}
-
-install_shfmt() {
-    echo -e "\u001b[7m Installing shfmt...\u001b[0m"
-    go install mvdan.cc/sh/v3/cmd/shfmt@latest || true
 }
 
 install_starship() {
@@ -117,14 +84,13 @@ install_starship() {
 install_extras() {
     install_fnm
     install_fonts
-    install_shfmt
     install_starship
 }
 
 backup_dir="${HOME}/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 
 # Copies an existing item over the repo copy, so differences show as unstaged changes,
-# then moves the original to the backup folder. Leaves the item alone if the copy fails.
+# then moves the original to the backup folder. Fails if the copy or the move does, so the item is not linked.
 backup_item() {
     local source="$1" destination="$2"
     [[ -e "${destination}" || -L "${destination}" ]] || return 0
@@ -170,9 +136,10 @@ setup_symlinks() {
 
 setup_dotfiles() {
     echo -e "\u001b[7m Setting up dotfiles... \u001b[0m"
+    # Links come first, so a failed download can't prevent them.
+    setup_symlinks
     install_packages
     install_extras
-    setup_symlinks
     echo -e "\u001b[7m Done! \u001b[0m"
 }
 
@@ -205,7 +172,7 @@ main() {
     # Paths below are relative to the repo, wherever setup was started from.
     cd "$(dirname "${BASH_SOURCE[0]}")"
 
-    if [[ "${HOME}" == "/home/codespace" ]]; then
+    if [[ "${CODESPACES:-}" == "true" ]]; then
         setup_dotfiles
         exit 0
     fi
