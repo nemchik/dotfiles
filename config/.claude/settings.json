@@ -27,28 +27,13 @@
     "mattpocock-skills@mattpocock": true,
     "netsuite-suitecloud@synced": false,
     "netsuite-ai-companion@synced": false,
-    "celigo@synced": false,
-    "ponytail@ponytail": false
+    "celigo@synced": false
   },
   "extraKnownMarketplaces": {
     "mattpocock": {
       "source": {
         "source": "github",
         "repo": "mattpocock/skills"
-      }
-    },
-    "ponytail": {
-      "source": {
-        "source": "github",
-        "repo": "DietrichGebert/ponytail"
-      }
-    }
-  },
-  "pluginConfigs": {
-    "ponytail@ponytail": {
-      "options": {
-        "ledger": true,
-        "sendNames": true
       }
     }
   },

@@ -12,28 +12,28 @@
   # Default editor for commit messages and other interactive Git prompts.
   editor = code --wait
 
-  # Avoid listing decomposed Unicode filenames as untracked on platforms that normalize names.
+  # Leave decomposed Unicode filenames as they are. Only matters on macOS.
   precomposeUnicode = false
 
-  # Cache untracked-file state to speed up status and similar commands.
+  # Cache untracked-file state to speed up status and similar commands. feature.manyFiles already turns this on; set on purpose.
   untrackedCache = true
 
-  # Treat indentation and trailing-whitespace problems as errors.
+  # Treat trailing whitespace and a space before a tab as errors. Git's default, set on purpose.
   whitespace = space-before-tab,-indent-with-non-tab,trailing-space
 
   # Prefer filesystem timestamps that behave more safely across filesystem boundaries.
   trustctime = false
 
-  # Preload index entries to make operations on large trees faster.
+  # Preload index entries to make operations on large trees faster. Git's default, set on purpose.
   preloadIndex = true
 
-  # Enable filesystem caching for Git on Windows.
+  # Enable filesystem caching for Git on Windows. Git for Windows already sets this; set on purpose.
   fscache = true
 
   # Use filesystem monitoring to avoid re-scanning unchanged paths.
   fsmonitor = true
 
-  # Store and use commit-graph data for faster history and reachability queries.
+  # Use commit-graph data for faster history and reachability queries. Git's default, set on purpose.
   commitGraph = true
 
   # Check out line endings as stored and turn stray CRLF into LF on commit, so LF-only formatters don't rewrite CRLF checkouts.
@@ -47,6 +47,14 @@
   # Opt into Git's optimizations for very large repositories.
   manyFiles = true
 
+[branch]
+  # List the most recently committed branches first.
+  sort = -committerdate
+
+[color]
+  # Color diffs when the output is a terminal. Git's default, set on purpose.
+  diff = auto
+
 [column]
   # Format columnar output automatically when Git uses this renderer.
   ui = auto
@@ -56,10 +64,10 @@
   format = ssh
 
 [diff]
-  # Use VS Code for graphical diff and merge tools.
+  # Use VS Code for graphical diff operations. Git falls back to merge.guitool; set on purpose.
   guitool = vscode
 
-  # Use VS Code for text-based diff operations.
+  # Use VS Code for text-based diff operations. Git falls back to merge.tool; set on purpose.
   tool = vscode
 
   # Spend more time finding better diff matches for cleaner output.
@@ -68,20 +76,20 @@
   # Allow Git to search a wider range when detecting renamed files.
   renameLimit = 9999
 
-  # Render diff output with automatic colors.
-  color = auto
-
   # Detect renames and copies when comparing changes.
   renames = copies
 
+  # Color moved lines differently from added and removed ones.
+  colorMoved = default
+
 [merge]
-  # Use VS Code for graphical merge operations.
+  # Use VS Code for graphical merge operations. Git falls back to merge.tool; set on purpose.
   guitool = vscode
 
   # Use VS Code for text-based merge operations.
   tool = vscode
 
-  # Show a summary of file-level changes after merges.
+  # Show a summary of file-level changes after merges. Git's default, set on purpose.
   stat = true
 
   # Show both sides of a conflict plus the common ancestor for easier resolution.
@@ -98,7 +106,7 @@
   autoUpdate = true
 
 [apply]
-  # Warn when patch application would introduce whitespace problems.
+  # Warn when patch application would introduce whitespace problems. Git's default, set on purpose.
   whitespace = warn
 
   # Automatically fix whitespace errors when patching.
@@ -125,7 +133,7 @@
   # Push matching annotated tags alongside branch pushes.
   followTags = true
 
-  # Default to simple push behavior for the current branch.
+  # Default to simple push behavior for the current branch. Git's default, set on purpose.
   default = simple
 
   # Automatically set up remote-tracking branches when pushing new branches.
@@ -146,6 +154,9 @@
   missingCommitsCheck = warn
 
 [tag]
+  # Sort tags as versions, so v1.10 comes after v1.9.
+  sort = version:refname
+
   # Sign tags by default.
   gpgSign = true
 
