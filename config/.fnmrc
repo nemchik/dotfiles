@@ -3,9 +3,8 @@
 # ~/.config/lefthook/bin.sh.
 # .bashrc sources it before its interactive check, so non-interactive shells
 # (Claude Code's Bash tool, git hooks) get the same Node as a terminal.
-# The PowerShell twin is config/PowerShell/fnm.ps1. Claude Code's Bash tool
-# gets these variables from ~/.claude/hooks/fnm-bash.sh, which lists the
-# non-FNM_ exports by name, so update it when adding one.
+# The PowerShell twin is config/PowerShell/fnm.ps1. An export added here also
+# goes in ~/.claude/hooks/fnm-bash.sh, for Claude Code's Bash tool.
 
 # From fnm's installer: put a script-installed fnm on PATH.
 FNM_PATH="${HOME}/.local/share/fnm"
@@ -14,8 +13,6 @@ if [ -d "${FNM_PATH}" ]; then
 fi
 
 if command -v fnm >/dev/null 2>&1; then
-  export FNM_COREPACK_ENABLED="true"
-  export FNM_RESOLVE_ENGINES="true"
   export FNM_VERSION_FILE_STRATEGY="recursive"
   export COREPACK_ENABLE_DOWNLOAD_PROMPT="0"
   eval "$(fnm env --use-on-cd || true)"
@@ -26,37 +23,27 @@ if command -v fnm >/dev/null 2>&1; then
     # shellcheck disable=SC3028 # bash only, guarded above
     __fnm_multishell_depth="${BASH_SUBSHELL}"
     __fnm_subshell_cd() {
-      # shellcheck disable=SC3028,SC3043 # bash only, guarded above
+      # shellcheck disable=SC3028 # bash only, guarded above
       if [ "${BASH_SUBSHELL}" -gt "${__fnm_multishell_depth:-0}" ]; then
-        local parent_node multishell_before fnm_env
-        parent_node="$(fnm current 2>/dev/null)"
-        multishell_before="${FNM_MULTISHELL_PATH:-}"
-        if fnm_env="$(fnm env --shell bash 2>/dev/null)" && eval "${fnm_env}" &&
-          [ -n "${FNM_MULTISHELL_PATH:-}" ] && [ "${FNM_MULTISHELL_PATH}" != "${multishell_before}" ]; then
-          __fnm_multishell_depth="${BASH_SUBSHELL}"
-          # A new multishell points at fnm's default; start from the parent's Node.
-          [ "${parent_node}" = none ] || fnm use "${parent_node}" --silent-if-unchanged >/dev/null 2>&1 ||
-            echo "fnmrc: could not put this subshell on Node ${parent_node}; it starts on fnm's default." >&2
-        else
-          echo "fnmrc: could not give this subshell its own fnm multishell; cd without switching Node." >&2
-          \cd "$@" || return
-          return 0
-        fi
+        eval "$(fnm env --shell bash || true)"
+        __fnm_multishell_depth="${BASH_SUBSHELL}"
       fi
-      __fnmcd "$@"
+      # fnm prints "Using Node" on stdout; keep it out of dir=$(cd x && pwd).
+      __fnmcd "$@" >&2
     }
     alias cd=__fnm_subshell_cd
   fi
-  # use-on-cd only fires on cd, so also switch for a shell that starts in a repo.
-  fnm use --install-if-missing --silent-if-unchanged >/dev/null 2>&1 || true
-  # A fresh install is only picked up by the next call, so switch again.
-  fnm use --silent-if-unchanged >/dev/null 2>&1 || true
-  # npm comes from corepack, which follows devEngines.packageManager. Once per
-  # Node install; Node 25+ no longer bundles corepack, so install it first.
-  if ! grep -q corepack "$(command -v npm)" 2>/dev/null; then
-    command -v corepack >/dev/null 2>&1 || npm install --global corepack >/dev/null 2>&1 || true
-    corepack enable npm >/dev/null 2>&1 || true
-    grep -q corepack "$(command -v npm)" 2>/dev/null ||
-      echo "fnmrc: could not set up corepack's npm for Node $(node -v 2>/dev/null); npm stays at the bundled version." >&2
+  # fnm env already switched to this folder's Node, but says nothing if it isn't
+  # installed. This shows fnm's error; without a terminal on stdout, fnm doesn't
+  # stop to ask whether to install it.
+  fnm use --silent-if-unchanged >/dev/null || true
+  # npm and pnpm come from corepack, which follows devEngines.packageManager.
+  # Once per Node install; Node 25+ no longer bundles corepack, so install it
+  # first. Look beside npm, since PATH can hold an older Node's corepack.
+  __fnm_npm="$(command -v npm || true)"
+  if [ -n "${__fnm_npm}" ] && ! grep -q corepack "${__fnm_npm}"; then
+    [ -e "${__fnm_npm%/*}/corepack" ] || npm install --global corepack >/dev/null 2>&1 || true
+    "${__fnm_npm%/*}/corepack" enable npm pnpm >/dev/null 2>&1 ||
+      echo "fnmrc: could not set up corepack for Node $(node -v); npm stays at the bundled version." >&2
   fi
 fi
