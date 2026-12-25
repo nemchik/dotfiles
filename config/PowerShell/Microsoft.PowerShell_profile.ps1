@@ -18,15 +18,12 @@ Enable-TransientPrompt
 # Terminal-Icons
 # Import-Module Terminal-Icons
 
-# CompletionPredictor
-Import-Module -Name CompletionPredictor
-
 # PSReadLine
 $PSReadLineOptions = @{
     BellStyle                     = "None"
     HistoryNoDuplicates           = $true
     HistorySearchCursorMovesToEnd = $true
-    PredictionSource              = "HistoryAndPlugin"
+    PredictionSource              = "History"
     PredictionViewStyle           = "ListView"
     Colors                        = @{
         Command                = [ConsoleColor]::Magenta # The command token color.
