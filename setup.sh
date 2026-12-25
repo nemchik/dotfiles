@@ -41,7 +41,7 @@ install_fedora() {
 }
 
 install_debian() {
-    sudo apt -y update
+    sudo apt -y update || true
     sudo apt -y install "${common_packages[@]}" gh xz-utils || true
 }
 
@@ -89,7 +89,7 @@ install_extras() {
 
 backup_dir="${HOME}/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 
-# Copies an existing item over the repo copy, so differences show as unstaged changes,
+# Copies an existing item over the repo copy (not in a Codespace), so differences show as unstaged changes,
 # then moves the original to the backup folder. Fails if the copy or the move does, so the item is not linked.
 backup_item() {
     local source="$1" destination="$2"
