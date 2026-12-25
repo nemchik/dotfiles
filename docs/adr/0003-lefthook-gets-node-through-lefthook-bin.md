@@ -8,7 +8,7 @@ Instead, a user-level variable `LEFTHOOK_BIN` points at a wrapper, `config/lefth
 2. Unsets `LEFTHOOK_BIN`.
 3. Runs `lefthook` from PATH, as the hook script tries first, then the repo's `node_modules/.bin/lefthook`: the worktree's own, else the main worktree's, because `post-checkout` in a new worktree runs before anything installs `node_modules` there. If none exists, it fails with lefthook's own message.
 
-On Windows, `setup.ps1` sets `LEFTHOOK_BIN` once as a Windows user variable so every process that runs git sees it. `config/.profile` exports it on Linux and macOS. `config/.lefthookrc` and the per-repo `lefthook-local.yml` files go away.
+On Windows, `setup.ps1` sets `LEFTHOOK_BIN` once as a Windows user variable so every process that runs git sees it. `config/.profile` exports it on Linux. `config/.lefthookrc` and the per-repo `lefthook-local.yml` files go away.
 
 ## Considered Options
 
@@ -20,7 +20,7 @@ On Windows, `setup.ps1` sets `LEFTHOOK_BIN` once as a Windows user variable so e
 
 ## Consequences
 
-- `LEFTHOOK_BIN` has to reach whatever runs git. macOS GUI git clients don't read `.profile`, so their hooks run on the default Node.
+- `LEFTHOOK_BIN` has to reach whatever runs git. A program started without `~/.profile` runs its hooks on the default Node.
 - Running `lefthook run` by hand, outside a hook script, skips the wrapper and uses the shell's Node.
 - Hook output starts with fnm's `Using Node vX` line whenever the hook's Node differs from the caller's.
 - Each hook run makes an `fnm_multishells` folder that is never cleaned up, like the shells in ADR 0002.

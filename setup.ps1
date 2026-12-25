@@ -12,10 +12,8 @@ $home_files = @(
 )
 
 $powershell_modules = @(
-    "PowerShellGet", # This is required to install other modules, so it should be installed first
     # "Terminal-Icons", # This constantly causes error messages when opening a new terminal
-    "PSReadLine", # PSReadLine is already included in PowerShell 7
-    "CompletionPredictor" # This is a plugin for PSReadLine that provides command predictions based on history and plugins
+    "PSReadLine" # Windows PowerShell 5.1 ships 2.0, which lacks the prediction options the profile sets
 )
 
 $scoop_buckets = @(
@@ -37,7 +35,7 @@ function Install-Packages-Winget {
         Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe -ErrorAction SilentlyContinue
     }
 
-    winget import -i (Join-Path $PSScriptRoot "winget-packages.json") --accept-package-agreements
+    winget import -i (Join-Path $PSScriptRoot "winget-packages.json") --accept-package-agreements --accept-source-agreements
     winget upgrade --all --accept-package-agreements
 }
 
@@ -75,7 +73,7 @@ function Install-Modules-PowerShell {
 $backup_dir = Join-Path $env:USERPROFILE ".dotfiles-backup\$(Get-Date -Format yyyyMMdd-HHmmss)"
 
 # Copies an existing item over the repo copy, so differences show as unstaged changes,
-# moves the original to the backup folder, then links. Leaves the item alone if the copy fails.
+# moves the original to the backup folder, then links. Warns and skips the link if the copy or the move fails.
 function New-SymbolicLink {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'setup takes no flags, so there is no -WhatIf to support')]
     Param
@@ -111,7 +109,11 @@ function New-SymbolicLink {
             return
         }
         New-Item -ItemType Directory -Path $backup_dir -Force | Out-Null
-        Move-Item -LiteralPath $destination -Destination $backup_dir
+        Move-Item -LiteralPath $destination -Destination $backup_dir -ErrorAction SilentlyContinue
+        if (!$?) {
+            Write-Warning "Moving $destination to $backup_dir failed, maybe partway; did not link it"
+            return
+        }
         Write-Output "Moved $destination to $backup_dir"
     }
     New-Item -ItemType SymbolicLink -Path $destination -Target $source -Force
@@ -125,6 +127,8 @@ function Install-Profile-PowerShell {
     foreach ($profile_dir in @("WindowsPowerShell", "PowerShell")) {
         New-SymbolicLink -source $source -destination (Join-Path $documents $profile_dir)
     }
+    # 5.1 keeps its own execution policy and blocks the profile without this.
+    powershell -NoProfile -Command "Set-ExecutionPolicy RemoteSigned -Scope CurrentUser"
 }
 
 function Install-Profile-Terminal {
@@ -147,11 +151,8 @@ function Install-Dirs-Config {
     $lefthook_bin = Join-Path $env:USERPROFILE ".config\lefthook\bin.sh"
     [Environment]::SetEnvironmentVariable("LEFTHOOK_BIN", $lefthook_bin, "User")
     # Git writes --global changes to ~/.gitconfig only if it can read it, otherwise into the repo (docs/adr/0001).
-    # A broken link counts as missing and is replaced. Test-Path reports a broken link as present, so check its target.
     $gitconfig = Join-Path $env:USERPROFILE ".gitconfig"
-    $existing = Get-Item -LiteralPath $gitconfig -Force -ErrorAction SilentlyContinue
-    if (!$existing -or ($existing.LinkType -and !(Test-Path -LiteralPath @($existing.Target)[0]))) {
-        Remove-Item -LiteralPath $gitconfig -Force -ErrorAction SilentlyContinue
+    if (!(Test-Path -LiteralPath $gitconfig)) {
         New-Item -ItemType File -Path $gitconfig | Out-Null
     }
 }
@@ -163,13 +164,6 @@ function Install-Files-Home {
         $source = Join-Path $PSScriptRoot "config\$home_file"
         $destination = Join-Path $env:USERPROFILE $home_file
         New-SymbolicLink -source $source -destination $destination
-    }
-    # LEFTHOOK_BIN replaced ~/.lefthookrc (docs/adr/0003), so drop the old link into this repo.
-    $lefthookrc = Join-Path $env:USERPROFILE ".lefthookrc"
-    $old_link = Get-Item -LiteralPath $lefthookrc -Force -ErrorAction SilentlyContinue
-    if ($old_link -and @($old_link.Target)[0] -eq (Join-Path $PSScriptRoot "config\.lefthookrc")) {
-        Remove-Item -LiteralPath $lefthookrc -Force
-        Write-Output "Removed $lefthookrc"
     }
 }
 

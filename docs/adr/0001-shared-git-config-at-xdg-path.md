@@ -1,6 +1,6 @@
 # Shared Git config lives at the XDG path, local Git config in ~/.gitconfig
 
-`git maintenance register`, editor installers and other tools write to `~/.gitconfig` with `git config --global`. While that file was a symlink to the shared Git config, every such write dirtied the repo. Now the shared Git config sits at `~/.config/git/config` (the `config/git` folder, linked through `config_dirs`), and the local Git config is a real, untracked `~/.gitconfig` that setup creates empty if it is missing or a broken link. Git reads both files, writes `--global` changes to `~/.gitconfig` whenever it can read it, and lets its values override the shared Git config.
+`git maintenance register`, editor installers and other tools write to `~/.gitconfig` with `git config --global`. While that file was a symlink to the shared Git config, every such write dirtied the repo. Now the shared Git config sits at `~/.config/git/config` (the `config/git` folder, linked through `config_dirs`), and the local Git config is a real, untracked `~/.gitconfig` that setup creates empty if it is missing. Git reads both files, writes `--global` changes to `~/.gitconfig` whenever it can read it, and lets its values override the shared Git config.
 
 ## Considered Options
 
