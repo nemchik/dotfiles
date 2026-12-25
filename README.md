@@ -9,6 +9,8 @@ Run as yourself, never as root or administrator.
 
 Close Claude Code before the first setup on a machine, because `~/.claude` gets merged and linked.
 
+Before your first commit on a new machine, you need the SSH signing key `~/.ssh/id_ed25519` (add its public key to GitHub as a signing key) and VS Code, which Git uses as its editor.
+
 Setup installs `jq` (winget on Windows, the package manager elsewhere). Claude Code's PowerShell hook needs it to give that tool each repo's Node; see [docs/adr/0002](docs/adr/0002-node-version-in-claude-code-tools.md).
 
 ## Links
