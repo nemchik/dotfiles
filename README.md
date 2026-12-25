@@ -4,7 +4,7 @@
 
 Run as yourself, never as root or administrator.
 
-- Linux, macOS, Termux: `./setup.sh` (menu), or `./setup.sh all`, `install` or `symlinks`. In a Codespace it runs everything automatically.
+- Linux, Termux: `./setup.sh` (menu), or `./setup.sh all`, `install` or `symlinks`. In a Codespace it runs everything automatically.
 - Windows: `./setup.ps1`. Turn on Developer Mode first (Settings > System > For developers) so symbolic links work without administrator rights.
 
 Close Claude Code before the first setup on a machine, because `~/.claude` gets merged and linked.
@@ -19,7 +19,7 @@ Setup links each item in `config/` into your home folder (`config_dirs` go to `~
 2. Moves the original to `~/.dotfiles-backup/<timestamp>/`. Backups are never deleted automatically.
 3. Creates the link.
 
-If the copy fails, setup warns and leaves that item untouched and unlinked. When copying a folder on Windows, junctions inside it stay junctions, but symbolic links are copied as their contents.
+If the copy or the move fails, setup warns and leaves that item unlinked. When copying a folder on Windows, junctions inside it stay junctions, but symbolic links are copied as their contents.
 
 ## Git config
 
@@ -27,11 +27,7 @@ The shared Git config is `config/git/`, linked to `~/.config/git/`. `~/.gitconfi
 
 `git config --global --list` shows only `~/.gitconfig`. To see every setting and the file it comes from, run `git config --list --show-origin`.
 
-To move a machine set up before this change, do these before pulling it. Git stops working while `~/.gitconfig` links to a file that's gone.
-
-1. Copy any machine-specific settings out of `config/.gitconfig` (for example `maintenance.repo` entries), then discard the changes to it.
-2. Delete the `~/.gitconfig`, `~/.gitattributes` and (outside Windows) `~/.gitconfig-codespaces` links, and put the saved settings in a new, real `~/.gitconfig`.
-3. Pull, then run `./setup.sh symlinks` or `./setup.ps1`.
+On a Windows machine set up before December 2026, follow the steps at the top of [migrate.ps1](migrate.ps1) before pulling.
 
 ## Repo standard
 
