@@ -40,9 +40,9 @@ if command -v fnm >/dev/null 2>&1; then
   # npm and pnpm come from corepack, which follows devEngines.packageManager.
   # Once per Node install; Node 25+ no longer bundles corepack, so install it
   # first. Look beside npm, since PATH can hold an older Node's corepack.
-  __fnm_npm="$(command -v npm)"
+  __fnm_npm="$(command -v npm || true)"
   if [ -n "${__fnm_npm}" ] && ! grep -q corepack "${__fnm_npm}"; then
-    [ -e "${__fnm_npm%/*}/corepack" ] || npm install --global corepack >/dev/null 2>&1
+    [ -e "${__fnm_npm%/*}/corepack" ] || npm install --global corepack >/dev/null 2>&1 || true
     "${__fnm_npm%/*}/corepack" enable npm pnpm >/dev/null 2>&1 ||
       echo "fnmrc: could not set up corepack for Node $(node -v); npm stays at the bundled version." >&2
   fi

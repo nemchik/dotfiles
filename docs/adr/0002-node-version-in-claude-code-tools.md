@@ -25,13 +25,13 @@ Amended 2026-12-24:
 
 ## Consequences
 
-- When a repo's Node isn't installed, a new shell runs fnm's default Node and shows fnm's error; `fnm install` fixes it. A `cd` there shows the error too and keeps the current Node, except that a terminal first asks whether to install it.
+- When a repo's Node isn't installed, a new shell runs fnm's default Node and shows fnm's error; `fnm install` fixes it. A `cd` there changes folder, shows the error and keeps the current Node; a terminal first asks whether to install it. In bash that `cd` fails, so `cd <repo> && npm test` stops there; in PowerShell it goes on.
 - In a Claude session, the Bash hook passes that error to Claude at each SessionStart. The PowerShell hook hides it and the corepack warning, because it runs before every command.
 - Commands that target another folder without changing into it (`git -C`, `npm --prefix`) use the current folder's Node.
 - In PowerShell only `cd` switches; `Set-Location` and `Push-Location` don't.
 - The corepack step runs when a shell starts, not on `cd`. A `cd` to an installed Node without corepack's shims keeps its bundled npm until a shell starts there: the next PowerShell call, or the next Bash session.
-- A session's Bash calls share one `fnm_multishells` folder, so parallel calls in different repos can switch Node under each other. A `cd` inside a bash subshell doesn't: the subshell gets its own multishell (ADR 0004).
-- The Bash hook runs at each SessionStart (start, resume, `/clear`, compaction), in the current folder at that moment, and Bash's corepack step runs only then. Each run makes a fresh multishell and overwrites the file, which must not grow: Claude Code on Windows refuses to run Bash commands when it gets too long.
+- A session's Bash calls share one `fnm_multishells` folder, so parallel calls in different repos can switch Node under each other.
+- The Bash hook runs at each SessionStart (start, resume, `/clear`, compaction), in the current folder at that moment, and Bash's corepack step runs only then. Each run makes a fresh multishell. The file must not grow from run to run: Claude Code on Windows refuses to run Bash commands when it gets too long.
 - The Bash hook writes nothing without `CLAUDE_ENV_FILE`, `~/.fnmrc` or fnm. The Bash tool then runs the snapshot's PATH, whose fnm `cd` alias fails.
 - The PowerShell hook needs `jq`; without it, PowerShell commands run on the default Node. Setup installs `jq` on every platform, so the package lists stay the same everywhere.
 - The `FNM_*` and `COREPACK_ENABLE_DOWNLOAD_PROMPT` Windows user variables that earlier profiles wrote stay until removed by hand. Remove `FNM_COREPACK_ENABLED` if it is still `true`: it brings back the failing install on Node 25 and later.

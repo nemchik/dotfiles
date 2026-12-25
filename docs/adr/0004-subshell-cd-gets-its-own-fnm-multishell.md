@@ -17,6 +17,5 @@ Amended 2026-12-24: the wrapper no longer puts the new multishell on the parent'
 - Each subshell that runs `cd` leaves one more `fnm_multishells` link, never cleaned up, like the shells in ADR 0002. A loop over many repos leaves one per repo.
 - When the `cd` fails or the target's Node isn't installed, the subshell runs fnm's default Node, not the parent's.
 - If fnm can't make the multishell, the `cd` can still switch the parent's Node.
-- Parallel Bash tool calls in different repos still share one multishell (ADR 0002); this ADR doesn't change that.
 - PowerShell is unaffected: `& { … }` runs in the same process, where `cd` already moves the caller, and a child `pwsh -NoProfile` has no fnm `cd` hook.
 - A shell without `$BASH_VERSION`, such as dash, doesn't get the wrapper. Git hooks don't either: husky's `init.sh` and lefthook's `bin.sh` source `~/.fnmrc`, but husky runs the hook in a new `sh` process and `bin.sh` hands over to lefthook with `exec`, so functions and aliases don't reach the hook's commands.
