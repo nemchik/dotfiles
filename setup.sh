@@ -95,10 +95,12 @@ backup_item() {
     local source="$1" destination="$2"
     [[ -e "${destination}" || -L "${destination}" ]] || return 0
     [[ "${destination}" -ef "${source}" ]] && return 0
-    # -L copies what a file symlink points to, not the link; a dangling link has nothing to copy.
-    if [[ -d "${destination}" ]]; then
+    if [[ "${CODESPACES:-}" == "true" ]]; then
+        : # These are the image's defaults, and nobody reviews them there, so the repo's files win.
+    elif [[ -d "${destination}" ]]; then
         cp -a "${destination}/." "${source}/"
     elif [[ -e "${destination}" ]]; then
+        # -L copies what a file symlink points to, not the link; a dangling link has nothing to copy.
         cp -aL "${destination}" "${source}"
     fi || {
         echo "Copying ${destination} into ${source} failed; left it in place" >&2

@@ -2,7 +2,7 @@
 
 ## Setup
 
-Run as yourself, never as root or administrator.
+Run as yourself, never as root or administrator. The Git config needs Git 2.35 or later.
 
 - Linux, Termux: `./setup.sh` (menu), or `./setup.sh all`, `install` or `symlinks`. In a Codespace it runs everything automatically.
 - Windows: `./setup.ps1`. Turn on Developer Mode first (Settings > System > For developers) so symbolic links work without administrator rights.
@@ -17,7 +17,7 @@ Setup installs `jq` (winget on Windows, the package manager elsewhere). Claude C
 
 Setup links each item in `config/` into your home folder (`config_dirs` go to `~/.config`). When the destination already exists, setup:
 
-1. Copies it over the repo copy, so its differences show up as unstaged changes in this clone. Review them in VS Code.
+1. Copies it over the repo copy, so its differences show up as unstaged changes in this clone. Review them in VS Code. A Codespace skips this step, so the repo's files win.
 2. Moves the original to `~/.dotfiles-backup/<timestamp>/`. Backups are never deleted automatically.
 3. Creates the link.
 
