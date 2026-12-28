@@ -13,7 +13,10 @@ A repo that carries skills commits each one once, in `.agents/skills/`, managed 
 
 ### Update workflow steps
 
-The update step and stray-file check from `suitescript-verify`'s tested [`sync-skills.yml`](https://github.com/nemchik/suitescript-verify/blob/main/.github/workflows/sync-skills.yml), which also has the schedule, permissions and the step that opens the pull request. They go after the repo's own checkout and install steps:
+Copy [`sync-skills.yml`](https://github.com/nemchik/nemchik/blob/master/.github/workflows/sync-skills.yml) from `nemchik/nemchik`, changing `ref: master` (in both jobs) to the repo's default branch and the setup step to the repo's own. It has two jobs, so the token that can write to the repo never shares a runner with npm packages:
+
+1. **`update`** has `contents: read` and `persist-credentials: false`. It installs, runs the update and the stray-file check below, and uploads the changes as a patch. With no changes, the second job is skipped.
+2. **`pull-request`** has the write permissions and runs no npm. It treats the patch as untrusted: it applies it with `git apply --index`, fails unless every change is a regular file in `.agents/skills/` or `skills-lock.json`, then opens the pull request.
 
 ```yaml
 # `skills update` ignores skills.config.yaml. A skill missing from `.agents/skills/` would go to
@@ -23,7 +26,7 @@ The update step and stray-file check from `suitescript-verify`'s tested [`sync-s
         AI_AGENT: claude
 -   name: Fail on files outside the skills
     run: |
-        stray=$(git status --porcelain | grep -vE " (\.agents/skills/|skills-lock\.json)" || true)
+        stray=$(git status --porcelain | grep -vE "^.. (\.agents/skills/|skills-lock\.json$)" || true)
         if [ -n "$stray" ]; then echo "$stray"; exit 1; fi
 ```
 
