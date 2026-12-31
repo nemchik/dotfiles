@@ -26,7 +26,6 @@ declare -a config_dirs=(
 
 declare -a home_files=(
     ".bashrc"
-    ".claude"
     ".fnmrc"
     ".profile"
 )
@@ -39,12 +38,6 @@ notice() {
 
 install_packages() {
     notice "Installing packages..."
-    # Termux has no os-release. Its uname -o prints Android.
-    ID=$(uname -o)
-    if [[ -e /etc/os-release ]]; then
-        # shellcheck source=/dev/null
-        source /etc/os-release
-    fi
     case "${ID}" in
         arch | manjaro)
             # -S without -y: a refresh without -u is a partial upgrade.
@@ -56,6 +49,14 @@ install_packages() {
             ;;
         fedora | fedora-asahi-remix) sudo dnf -y install "${common_packages[@]}" gh || true ;;
         Android) pkg install -y "${common_packages[@]}" getconf gh openssh termux-tools || true ;;
+        unraid-os)
+            # At boot, the network can come up after the array.
+            curl -fsS -o /dev/null --retry 12 --retry-delay 5 --retry-all-errors https://github.com || true
+            un-get update || true
+            # Unraid ships the rest. One at a time, because un-get stops at a package it already has.
+            un-get install shellcheck-bin <<<"y" || true
+            un-get install shfmt <<<"y" || true
+            ;;
         *)
             echo "Unknown system: ${ID}. No packages were installed." >&2
             exit 1
@@ -66,6 +67,13 @@ install_packages() {
 install_fnm() {
     notice "Installing fnm..."
     curl -fsSL https://fnm.vercel.app/install | bash -s -- --skip-shell || echo "Failed to install fnm." >&2
+    if [[ "${ID}" == "unraid-os" ]]; then
+        # Unraid ships its own Node, so fnm's default is the same version.
+        local node_version
+        node_version=$(/usr/local/bin/node --version || true)
+        "${HOME}/.local/share/fnm/fnm" install "${node_version}" || echo "Failed to install Node ${node_version}." >&2
+        "${HOME}/.local/share/fnm/fnm" default "${node_version}" || true
+    fi
 }
 
 install_fonts() {
@@ -83,8 +91,10 @@ install_starship() {
 
 install_extras() {
     install_fnm
-    install_fonts
     install_starship
+    if [[ "${ID}" != "unraid-os" ]]; then
+        install_fonts
+    fi
 }
 
 # An existing item is copied over the repo's, moved to the backup folder, then linked.
@@ -95,8 +105,8 @@ link_item() {
     if [[ "${destination}" -ef "${source}" ]]; then
         return
     fi
-    # A Codespace only has the image's defaults, so the repo's files win there.
-    if [[ "${CODESPACES:-}" != "true" ]]; then
+    # A Codespace and Unraid start with stock files each time, so the repo's files win there.
+    if [[ "${CODESPACES:-}" != "true" ]] && [[ "${ID}" != "unraid-os" ]]; then
         # Both copy what a link points to. "cp -T" would do it in one, but not with BusyBox or Rust coreutils.
         if [[ -d "${destination}" ]]; then
             cp -a "${destination}/." "${source}/" || return
@@ -114,16 +124,26 @@ link_item() {
 
 setup_symlinks() {
     notice "Setting up symlinks..."
+    mkdir -p "${HOME}/.config"
+    if [[ "${ID}" == "unraid-os" ]]; then
+        # The GitHub login and ~/.gitconfig live in appdata, because /root is rebuilt at every boot.
+        link_item /mnt/user/appdata/gh "${HOME}/.config/gh" || true
+        link_item /mnt/user/appdata/gh/gitconfig "${HOME}/.gitconfig" || true
+        # Unraid's own .bash_profile stops bash from reading .profile.
+        link_item "${PWD}/config/.profile" "${HOME}/.bash_profile" || true
+    else
+        # On Unraid, the Claude Code plugin makes this link.
+        link_item "${PWD}/config/.claude" "${HOME}/.claude" || true
+    fi
     # Without a ~/.gitconfig, Git writes --global changes into the repo (docs/adr/0001).
     if [[ ! -e "${HOME}/.gitconfig" ]] && [[ ! -L "${HOME}/.gitconfig" ]]; then
         touch "${HOME}/.gitconfig"
     fi
-    mkdir -p "${HOME}/.config"
     for dir in "${config_dirs[@]}"; do
-        link_item "${PWD}/config/${dir}" "${HOME}/.config/${dir}" || echo "Failed to link ${HOME}/.config/${dir}. See the error above." >&2
+        link_item "${PWD}/config/${dir}" "${HOME}/.config/${dir}" || true
     done
     for file in "${home_files[@]}"; do
-        link_item "${PWD}/config/${file}" "${HOME}/${file}" || echo "Failed to link ${HOME}/${file}. See the error above." >&2
+        link_item "${PWD}/config/${file}" "${HOME}/${file}" || true
     done
     if [[ -d "${backup_dir}" ]]; then
         notice "Originals are in ${backup_dir}. Review the unstaged changes in this repo."
@@ -139,7 +159,15 @@ setup_dotfiles() {
 }
 
 main() {
-    if [[ "${EUID}" -eq 0 ]]; then
+    # Termux has no os-release. Its uname -o prints Android.
+    ID=$(uname -o)
+    if [[ -e /etc/os-release ]]; then
+        # shellcheck source=/dev/null
+        source /etc/os-release
+    fi
+
+    # On Unraid, root is the normal user.
+    if [[ "${EUID}" -eq 0 ]] && [[ "${ID}" != "unraid-os" ]]; then
         echo "Run setup.sh as yourself, not as root. It uses sudo where it needs it." >&2
         exit 1
     fi

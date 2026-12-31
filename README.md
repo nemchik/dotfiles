@@ -2,9 +2,9 @@
 
 ## Setup
 
-Run as yourself, never as root or administrator. The Git config needs Git 2.35 or later.
+Run as yourself, never as root or administrator, except on [Unraid](#unraid). The Git config needs Git 2.35 or later.
 
-- Linux, Termux: `./setup.sh all`, or `install` or `symlinks` for one part. In a Codespace it runs everything automatically.
+- Linux, Termux, Unraid: `./setup.sh all`, or `install` or `symlinks` for one part. In a Codespace it runs everything automatically.
 - Windows: `./setup.ps1`. Turn on Developer Mode first (Settings > System > For developers) so symbolic links work without administrator rights.
 
 Close Claude Code before the first setup on a machine, because `~/.claude` gets merged and linked.
@@ -13,15 +13,33 @@ Before your first commit on a new machine, you need the SSH signing key `~/.ssh/
 
 Setup installs `jq` (winget on Windows, the package manager elsewhere). Claude Code's PowerShell hook needs it to give that tool each repo's Node; see [docs/adr/0002](docs/adr/0002-node-version-in-claude-code-tools.md).
 
+## Unraid
+
+Before the first run:
+
+- Set `core.fsmonitor` to `false` and `core.editor` to `nano` in `/mnt/user/appdata/gh/gitconfig`, which becomes `~/.gitconfig`. Git's file monitoring doesn't work on `/mnt/user`, and VS Code isn't there.
+- Create the signing key in `/root/.ssh`, which is on the flash drive. Without it, commits fail.
+- Disable any other user script that links `~/.config/gh` or `~/.gitconfig`, because setup does that and the two could clash at boot.
+
+Nothing in `/root` survives a reboot, so have the User Scripts plugin run setup, with the schedule "At First Array Start Only":
+
+```bash
+/mnt/user/git/nemchik/dotfiles/setup.sh all
+```
+
+Setup leaves `~/.claude` alone: the Claude Code plugin links it to `/mnt/user/appdata/claude-code/.claude`, which is linked by hand to `config/.claude`. Never run `git clean -fdx` in this clone, because it would delete Claude Code's login and history.
+
+See [docs/adr/0008](docs/adr/0008-unraid-in-setup-sh.md).
+
 ## Links
 
 Setup links each item in `config/` into your home folder (`config_dirs` go to `~/.config`). When the destination already exists, setup:
 
-1. Copies it over the repo copy, so its differences show up as unstaged changes in this clone. Review them in VS Code. A Codespace skips this step, so the repo's files win.
+1. Copies it over the repo copy, so its differences show up as unstaged changes in this clone. Review them in VS Code. A Codespace and Unraid skip this step, so the repo's files win: the existing files there are stock ones that come back each time, and nobody reviews them.
 2. Moves the original to `~/.dotfiles-backup/<timestamp>/`. Backups are never deleted automatically.
 3. Creates the link.
 
-If the copy or the move fails, setup warns and leaves that item unlinked. When copying a folder on Windows, junctions inside it stay junctions, but symbolic links are copied as their contents.
+If the copy or the move fails, setup shows the error and leaves that item unlinked. When copying a folder on Windows, junctions inside it stay junctions, but symbolic links are copied as their contents.
 
 ## Git config
 
