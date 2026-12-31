@@ -65,20 +65,20 @@ install_packages() {
 
 install_fnm() {
     notice "Installing fnm..."
-    curl -fsSL https://fnm.vercel.app/install | bash -s -- --skip-shell
+    curl -fsSL https://fnm.vercel.app/install | bash -s -- --skip-shell || echo "Failed to install fnm." >&2
 }
 
 install_fonts() {
     notice "Installing fonts..."
     local fonts_dir="${HOME}/.local/share/fonts"
     mkdir -p "${fonts_dir}"
-    curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/GeistMono.tar.xz | tar -xJ -C "${fonts_dir}"
-    curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.tar.xz | tar -xJ -C "${fonts_dir}"
+    curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/GeistMono.tar.xz | tar -xJ -C "${fonts_dir}" || echo "Failed to install GeistMono." >&2
+    curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.tar.xz | tar -xJ -C "${fonts_dir}" || echo "Failed to install NerdFontsSymbolsOnly." >&2
 }
 
 install_starship() {
     notice "Installing starship..."
-    curl -fsSL https://starship.rs/install.sh | sh -s -- --yes
+    curl -fsSL https://starship.rs/install.sh | sh -s -- --yes || echo "Failed to install starship." >&2
 }
 
 install_extras() {
@@ -96,9 +96,13 @@ link_item() {
         return
     fi
     # A Codespace only has the image's defaults, so the repo's files win there.
-    if [[ -e "${destination}" ]] && [[ "${CODESPACES:-}" != "true" ]]; then
-        # -H copies what a link points to. -T merges a folder into the repo's instead of nesting it.
-        cp -aHT "${destination}" "${source}" || return
+    if [[ "${CODESPACES:-}" != "true" ]]; then
+        # Both copy what a link points to. "cp -T" would do it in one, but not with BusyBox or Rust coreutils.
+        if [[ -d "${destination}" ]]; then
+            cp -a "${destination}/." "${source}/" || return
+        elif [[ -e "${destination}" ]]; then
+            cp -aL "${destination}" "${source}" || return
+        fi
     fi
     # -L also finds a link that points to nothing.
     if [[ -e "${destination}" ]] || [[ -L "${destination}" ]]; then
@@ -134,26 +138,6 @@ setup_dotfiles() {
     notice "Done!"
 }
 
-show_menu() {
-    echo -e "\u001b[32;1m Setting up your env with dotfiles...\u001b[0m"
-    echo -e " \u001b[37;1m\u001b[4mSelect an option:\u001b[0m"
-    echo -e "  \u001b[34;1m (0) Setup Everything \u001b[0m"
-    echo -e "  \u001b[34;1m (1) Install Packages \u001b[0m"
-    echo -e "  \u001b[34;1m (2) Install Extras \u001b[0m"
-    echo -e "  \u001b[34;1m (3) Setup Symlinks \u001b[0m"
-    echo -e "  \u001b[31;1m (*) Anything else to exit \u001b[0m"
-    echo -en "\u001b[32;1m ==> \u001b[0m"
-
-    read -r option
-    case "${option}" in
-        0) setup_dotfiles ;;
-        1) install_packages ;;
-        2) install_extras ;;
-        3) setup_symlinks ;;
-        *) echo -e "\u001b[31;1m alvida and adios! \u001b[0m" ;;
-    esac
-}
-
 main() {
     if [[ "${EUID}" -eq 0 ]]; then
         echo "Run setup.sh as yourself, not as root. It uses sudo where it needs it." >&2
@@ -174,7 +158,10 @@ main() {
             install_extras
             ;;
         -s | --symlinks | s | symlinks) setup_symlinks ;;
-        *) show_menu ;;
+        *)
+            echo "Usage: setup.sh all | install | symlinks" >&2
+            exit 1
+            ;;
     esac
     exit 0
 }

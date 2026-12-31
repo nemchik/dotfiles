@@ -4,7 +4,7 @@
 
 Run as yourself, never as root or administrator. The Git config needs Git 2.35 or later.
 
-- Linux, Termux: `./setup.sh` (menu), or `./setup.sh all`, `install` or `symlinks`. In a Codespace it runs everything automatically.
+- Linux, Termux: `./setup.sh all`, or `install` or `symlinks` for one part. In a Codespace it runs everything automatically.
 - Windows: `./setup.ps1`. Turn on Developer Mode first (Settings > System > For developers) so symbolic links work without administrator rights.
 
 Close Claude Code before the first setup on a machine, because `~/.claude` gets merged and linked.
