@@ -97,7 +97,7 @@ install_extras() {
     fi
 }
 
-# An existing item is copied over the repo's, moved to the backup folder, then linked.
+# The repo's files win. An existing item moves to the backup folder and is replaced by a link.
 # Each "|| return" stops there, so an item that could not be saved is never replaced.
 link_item() {
     local source="${1}"
@@ -105,14 +105,12 @@ link_item() {
     if [[ "${destination}" -ef "${source}" ]]; then
         return
     fi
-    # A Codespace and Unraid start with stock files each time, so the repo's files win there.
-    if [[ "${CODESPACES:-}" != "true" ]] && [[ "${ID}" != "unraid-os" ]]; then
-        # Both copy what a link points to. "cp -T" would do it in one, but not with BusyBox or Rust coreutils.
-        if [[ -d "${destination}" ]]; then
-            cp -a "${destination}/." "${source}/" || return
-        elif [[ -e "${destination}" ]]; then
-            cp -aL "${destination}" "${source}" || return
-        fi
+    if [[ -d "${destination}" ]]; then
+        # Bring in what the repo doesn't have. "cp -n" would do it in one, but Rust coreutils and BusyBox skip files.
+        mkdir -p "${backup_dir}/repo" || return
+        cp -a "${source}" "${backup_dir}/repo/" || return
+        cp -a "${destination}/." "${source}/" || return
+        cp -a "${backup_dir}/repo/${source##*/}/." "${source}/" || return
     fi
     # -L also finds a link that points to nothing.
     if [[ -e "${destination}" ]] || [[ -L "${destination}" ]]; then
@@ -146,7 +144,7 @@ setup_symlinks() {
         link_item "${PWD}/config/${file}" "${HOME}/${file}" || true
     done
     if [[ -d "${backup_dir}" ]]; then
-        notice "Originals are in ${backup_dir}. Review the unstaged changes in this repo."
+        notice "Originals are in ${backup_dir}. Check git status for files they added to this repo."
     fi
 }
 

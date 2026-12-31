@@ -35,9 +35,11 @@ See [docs/adr/0008](docs/adr/0008-unraid-in-setup-sh.md).
 
 Setup links each item in `config/` into your home folder (`config_dirs` go to `~/.config`). When the destination already exists, setup:
 
-1. Copies it over the repo copy, so its differences show up as unstaged changes in this clone. Review them in VS Code. A Codespace and Unraid skip this step, so the repo's files win: the existing files there are stock ones that come back each time, and nobody reviews them.
+1. For a folder, copies in the files the repo doesn't have. They show up as new files in `git status`, to commit or ignore, unless they are already ignored, like Claude Code's login and history.
 2. Moves the original to `~/.dotfiles-backup/<timestamp>/`. Backups are never deleted automatically.
 3. Creates the link.
+
+The repo's files always win. Existing files are often stock ones, and copying them over the repo's left changes to undo on every new machine. If your version of a file had something worth keeping, compare it with the one in the backup.
 
 If the copy or the move fails, setup shows the error and leaves that item unlinked. When copying a folder on Windows, junctions inside it stay junctions, but symbolic links are copied as their contents.
 

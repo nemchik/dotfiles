@@ -72,8 +72,8 @@ function Install-Modules-PowerShell {
 # Symbolic Links
 $backup_dir = Join-Path $env:USERPROFILE ".dotfiles-backup\$(Get-Date -Format yyyyMMdd-HHmmss)"
 
-# Copies an existing item over the repo copy, so differences show as unstaged changes,
-# moves the original to the backup folder, then links. Warns and skips the link if the copy or the move fails.
+# The repo's files win. Brings in what the repo doesn't have from an existing folder, moves the original
+# to the backup folder, then links. Warns and skips the link if the copy or the move fails.
 function New-SymbolicLink {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'setup takes no flags, so there is no -WhatIf to support')]
     Param
@@ -88,25 +88,19 @@ function New-SymbolicLink {
         return
     }
     if ($existing) {
-        # A link to nothing has nothing to copy; move it away like setup.sh does.
+        # A link to nothing has nothing to copy.
         # Test-Path reports a broken link as present, so check its target.
-        if ($existing.LinkType -and !(Test-Path -LiteralPath ([IO.Path]::Combine((Split-Path $destination), @($existing.Target)[0])))) {
-            $copied = $true
-        }
-        elseif ($existing.PSIsContainer) {
+        $broken = $existing.LinkType -and !(Test-Path -LiteralPath ([IO.Path]::Combine((Split-Path $destination), @($existing.Target)[0])))
+        if ($existing.PSIsContainer -and !$broken) {
+            # /XC /XN /XO skip every file the repo already has.
             # /SJ keeps junctions as junctions. Symbolic links are copied as their contents,
             # because robocopy can't create them without administrator rights.
             # /R:0 /W:0 fail at once instead of retrying.
-            robocopy $destination $source /E /SJ /R:0 /W:0 /NFL /NDL /NJH /NJS | Out-Null
-            $copied = $LASTEXITCODE -lt 8
-        }
-        else {
-            Copy-Item -LiteralPath $destination -Destination $source -Force -ErrorAction SilentlyContinue
-            $copied = $?
-        }
-        if (!$copied) {
-            Write-Warning "Copying $destination into $source failed; left it in place"
-            return
+            robocopy $destination $source /E /XC /XN /XO /SJ /R:0 /W:0 /NFL /NDL /NJH /NJS | Out-Null
+            if ($LASTEXITCODE -ge 8) {
+                Write-Warning "Copying $destination into $source failed; left it in place"
+                return
+            }
         }
         New-Item -ItemType Directory -Path $backup_dir -Force | Out-Null
         Move-Item -LiteralPath $destination -Destination $backup_dir -ErrorAction SilentlyContinue

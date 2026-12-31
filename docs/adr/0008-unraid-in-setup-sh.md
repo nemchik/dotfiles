@@ -3,7 +3,6 @@
 On Unraid, root is the normal user, `/root` is rebuilt in RAM from stock files at every boot, and the clone and `/mnt/user/appdata` are only there while the array is started. `setup.sh` handles it like any other system, and the User Scripts plugin runs it at first array start. What differs there:
 
 - **Root is allowed.** Everywhere else, setup refuses it.
-- **The repo's files win**, as in a Codespace. The files already in `/root` are Unraid's stock ones, back at every boot, so copying them over the repo's would change the clone each time.
 - **`~/.config/gh` and `~/.gitconfig` link into appdata.** User Scripts starts its boot scripts without waiting for each other, so a separate script for these could run in the wrong order.
 - **`~/.bash_profile` links to `.profile`**, because bash reads Unraid's stock `.bash_profile` instead of `.profile`.
 - **`~/.claude` is not touched.** The Claude Code plugin links it to its appdata folder at every boot, usually after setup runs. That appdata folder is itself a link to `config/.claude`, made once by hand.
