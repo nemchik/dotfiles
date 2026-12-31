@@ -139,6 +139,8 @@ main() {
     # Not local, because the trap runs after main is gone.
     staging="$(mktemp -d)"
     trap 'rm -rf "${staging}"' EXIT
+    # The installers leave their own temporary folders behind.
+    export TMPDIR="${staging}"
 
     # A failed step doesn't stop the others.
     local failed=0
