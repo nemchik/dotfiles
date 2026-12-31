@@ -1,0 +1,47 @@
+# shellcheck shell=sh
+# Loaded by the system's own shell files (docs/adr/0009). Only syntax that sh knows can go in here.
+
+# Not exported, because a shell started from this one needs its own aliases and prompt.
+if [ -n "${DOTFILES_LOADED:-}" ]; then
+  return
+fi
+DOTFILES_LOADED=1
+
+# Windows sets it as a user variable (docs/adr/0003).
+if [ -z "${LEFTHOOK_BIN:-}" ]; then
+  export LEFTHOOK_BIN="${HOME}/.config/lefthook/bin.sh"
+fi
+
+if [ -d "${HOME}/bin" ]; then
+  PATH="${HOME}/bin:${PATH}"
+fi
+if [ -d "${HOME}/.local/bin" ]; then
+  PATH="${HOME}/.local/bin:${PATH}"
+fi
+
+if [ -n "${BASH_VERSION:-}" ]; then
+  dotfiles_shell="bash"
+elif [ -n "${ZSH_VERSION:-}" ]; then
+  dotfiles_shell="zsh"
+else
+  return
+fi
+
+# Before the interactive check, because Claude Code's Bash tool needs fnm too.
+if [ -f "${HOME}/.fnmrc" ]; then
+  # shellcheck source=/dev/null
+  . "${HOME}/.fnmrc"
+fi
+
+case $- in
+*i*) ;;
+*) return ;;
+esac
+
+if command -v starship >/dev/null 2>&1; then
+  eval "$(starship init "${dotfiles_shell}" || true)"
+fi
+
+if command -v fnm >/dev/null 2>&1; then
+  eval "$(fnm completions --shell "${dotfiles_shell}" || true)"
+fi

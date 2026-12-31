@@ -25,148 +25,188 @@ declare -a config_dirs=(
 )
 
 declare -a home_files=(
-    ".bashrc"
-    ".claude"
+    ".dotfilesrc"
     ".fnmrc"
-    ".profile"
 )
 
-install_arch() {
-    # -S without -y: a refresh without -u is a partial upgrade.
-    sudo pacman -S --needed --noconfirm "${common_packages[@]}" github-cli || true
-}
+backup_dir="${HOME}/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 
-install_fedora() {
-    sudo dnf -y install "${common_packages[@]}" gh || true
-}
-
-install_debian() {
-    sudo apt -y update || true
-    sudo apt -y install "${common_packages[@]}" gh xz-utils || true
-}
-
-install_termux() {
-    pkg install -y "${common_packages[@]}" getconf gh openssh termux-tools || true
+notice() {
+    echo -e "\u001b[7m ${1} \u001b[0m"
 }
 
 install_packages() {
-    echo -e "\u001b[7m Installing packages...\u001b[0m"
-    # shellcheck source=/dev/null
-    [[ -e /etc/os-release ]] && source /etc/os-release
-    # Termux has no os-release; its uname -o prints Android.
-    case "${ID:-$(uname -o)}" in
-        arch | manjaro) install_arch ;;
-        debian | kali | pop | ubuntu) install_debian ;;
-        fedora | fedora-asahi-remix) install_fedora ;;
-        Android) install_termux ;;
-        *) echo "Unknown system!" && exit 1 ;;
+    notice "Installing packages..."
+    case "${ID}" in
+        arch | manjaro)
+            # -S without -y: a refresh without -u is a partial upgrade.
+            sudo pacman -S --needed --noconfirm "${common_packages[@]}" github-cli || true
+            ;;
+        debian | kali | pop | ubuntu)
+            sudo apt -y update || true
+            sudo apt -y install "${common_packages[@]}" gh xz-utils || true
+            ;;
+        fedora | fedora-asahi-remix) sudo dnf -y install "${common_packages[@]}" gh || true ;;
+        Android) pkg install -y "${common_packages[@]}" getconf gh openssh termux-tools || true ;;
+        unraid-os)
+            # At boot, the network can come up after the array.
+            curl -fsS -o /dev/null --retry 12 --retry-delay 5 --retry-all-errors https://github.com || true
+            un-get update || true
+            # Unraid ships the rest. One at a time, because un-get stops at a package it already has.
+            un-get install shellcheck-bin <<<"y" || true
+            un-get install shfmt <<<"y" || true
+            ;;
+        *)
+            echo "Unknown system: ${ID}. No packages were installed." >&2
+            exit 1
+            ;;
     esac
 }
 
 install_fnm() {
-    echo -e "\u001b[7m Installing fnm...\u001b[0m"
-    curl -fsSL https://fnm.vercel.app/install | bash -s -- --skip-shell
+    notice "Installing fnm..."
+    curl -fsSL https://fnm.vercel.app/install | bash -s -- --skip-shell || echo "Failed to install fnm." >&2
+    if [[ "${ID}" == "unraid-os" ]]; then
+        # Unraid ships its own Node, so fnm's default is the same version.
+        local node_version
+        node_version=$(/usr/local/bin/node --version || true)
+        "${HOME}/.local/share/fnm/fnm" install "${node_version}" || echo "Failed to install Node ${node_version}." >&2
+        "${HOME}/.local/share/fnm/fnm" default "${node_version}" || true
+    fi
 }
 
 install_fonts() {
-    echo -e "\u001b[7m Installing fonts...\u001b[0m"
+    notice "Installing fonts..."
     local fonts_dir="${HOME}/.local/share/fonts"
     mkdir -p "${fonts_dir}"
-    curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/GeistMono.tar.xz | tar -xJ -C "${fonts_dir}"
-    curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.tar.xz | tar -xJ -C "${fonts_dir}"
+    curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/GeistMono.tar.xz | tar -xJ -C "${fonts_dir}" || echo "Failed to install GeistMono." >&2
+    curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.tar.xz | tar -xJ -C "${fonts_dir}" || echo "Failed to install NerdFontsSymbolsOnly." >&2
 }
 
 install_starship() {
-    echo -e "\u001b[7m Installing starship...\u001b[0m"
-    curl -fsSL https://starship.rs/install.sh | sh -s -- --yes
+    notice "Installing starship..."
+    curl -fsSL https://starship.rs/install.sh | sh -s -- --yes || echo "Failed to install starship." >&2
 }
 
 install_extras() {
     install_fnm
-    install_fonts
     install_starship
+    if [[ "${ID}" != "unraid-os" ]]; then
+        install_fonts
+    fi
 }
 
-backup_dir="${HOME}/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
-
-# Copies an existing item over the repo copy (not in a Codespace), so differences show as unstaged changes,
-# then moves the original to the backup folder. Fails if the copy or the move does, so the item is not linked.
-backup_item() {
-    local source="$1" destination="$2"
-    [[ -e "${destination}" || -L "${destination}" ]] || return 0
-    [[ "${destination}" -ef "${source}" ]] && return 0
-    if [[ "${CODESPACES:-}" == "true" ]]; then
-        : # These are the image's defaults, and nobody reviews them there, so the repo's files win.
-    elif [[ -d "${destination}" ]]; then
-        cp -a "${destination}/." "${source}/"
-    elif [[ -e "${destination}" ]]; then
-        # -L copies what a file symlink points to, not the link; a dangling link has nothing to copy.
-        cp -aL "${destination}" "${source}"
-    fi || {
-        echo "Copying ${destination} into ${source} failed; left it in place" >&2
-        return 1
-    }
-    mkdir -p "${backup_dir}"
-    mv -v "${destination}" "${backup_dir}/"
+# The repo's files win. An existing item moves to the backup folder and is replaced by a link.
+# Each "|| return" stops there, so an item that could not be saved is never replaced.
+link_item() {
+    local source="${1}"
+    local destination="${2}"
+    if [[ "${destination}" -ef "${source}" ]]; then
+        return
+    fi
+    if [[ -d "${destination}" ]]; then
+        # Bring in what the repo doesn't have. "cp -n" would do it in one, but Rust coreutils and BusyBox skip files.
+        mkdir -p "${backup_dir}/repo" || return
+        cp -a "${source}" "${backup_dir}/repo/" || return
+        cp -a "${destination}/." "${source}/" || return
+        cp -a "${backup_dir}/repo/${source##*/}/." "${source}/" || return
+    fi
+    # -L also finds a link that points to nothing.
+    if [[ -e "${destination}" ]] || [[ -L "${destination}" ]]; then
+        mkdir -p "${backup_dir}" || return
+        mv -v "${destination}" "${backup_dir}/" || return
+    fi
+    ln -sv "${source}" "${destination}"
 }
 
-# Backs up each item first and links it only if that succeeded.
+create_shell_file() {
+    local file="${1}"
+    if [[ ! -e "${file}" ]]; then
+        # It can still be a link to a file this repo no longer has.
+        rm -f "${file}"
+        cp "/etc/skel/${file##*/}" "${file}" 2>/dev/null || touch "${file}"
+    fi
+}
+
+load_dotfilesrc() {
+    local file="${1}"
+    # shellcheck disable=SC2016 # the shell that reads the line expands it
+    local line='if [ -f "${HOME}/.dotfilesrc" ]; then . "${HOME}/.dotfilesrc"; fi'
+    if grep -q "\.dotfilesrc" "${file}"; then
+        return
+    fi
+    mkdir -p "${backup_dir}" || return
+    cp -L "${file}" "${backup_dir}/" || return
+    echo "Adding .dotfilesrc to ${file}"
+    if [[ "${ID}" == "unraid-os" ]]; then
+        # Unraid's .bashrc loads /etc/profile, which resets PATH.
+        echo -e "\n${line}" >>"${file}"
+    else
+        # Ubuntu's .bashrc stops early in a non-interactive shell.
+        echo "${line}" >"${file}"
+        cat "${backup_dir}/${file##*/}" >>"${file}"
+    fi
+}
+
+setup_shell_files() {
+    create_shell_file "${HOME}/.bashrc" || true
+    create_shell_file "${HOME}/.profile" || true
+    for file in .bash_profile .bashrc .profile; do
+        if [[ -e "${HOME}/${file}" ]]; then
+            load_dotfilesrc "${HOME}/${file}" || true
+        fi
+    done
+}
+
 setup_symlinks() {
-    echo -e "\u001b[7m Setting up symlinks... \u001b[0m"
+    notice "Setting up symlinks..."
     mkdir -p "${HOME}/.config"
+    if [[ "${ID}" == "unraid-os" ]]; then
+        # The GitHub login and ~/.gitconfig live in appdata, because /root is rebuilt at every boot.
+        link_item /mnt/user/appdata/gh "${HOME}/.config/gh" || true
+        link_item /mnt/user/appdata/gh/gitconfig "${HOME}/.gitconfig" || true
+    else
+        # On Unraid, the Claude Code plugin makes this link.
+        link_item "${PWD}/config/.claude" "${HOME}/.claude" || true
+    fi
+    # Without a ~/.gitconfig, Git writes --global changes into the repo (docs/adr/0001).
+    if [[ ! -e "${HOME}/.gitconfig" ]] && [[ ! -L "${HOME}/.gitconfig" ]]; then
+        touch "${HOME}/.gitconfig"
+    fi
     for dir in "${config_dirs[@]}"; do
-        if backup_item "${PWD}/config/${dir}" "${HOME}/.config/${dir}"; then
-            ln -sfnv "${PWD}/config/${dir}" "${HOME}/.config/" || true
-        fi
+        link_item "${PWD}/config/${dir}" "${HOME}/.config/${dir}" || true
     done
-    # Git writes --global changes to ~/.gitconfig only if it can read it, otherwise into the repo (docs/adr/0001).
-    [[ -e "${HOME}/.gitconfig" || -L "${HOME}/.gitconfig" ]] || touch "${HOME}/.gitconfig"
     for file in "${home_files[@]}"; do
-        if backup_item "${PWD}/config/${file}" "${HOME}/${file}"; then
-            ln -sfnv "${PWD}/config/${file}" "${HOME}"/ || true
-        fi
+        link_item "${PWD}/config/${file}" "${HOME}/${file}" || true
     done
+    setup_shell_files
     if [[ -d "${backup_dir}" ]]; then
-        echo -e "\u001b[36;1m Originals are in ${backup_dir}; review unstaged changes in the repo. \u001b[0m"
+        notice "Originals are in ${backup_dir}. Check git status for files they added to this repo."
     fi
 }
 
 setup_dotfiles() {
-    echo -e "\u001b[7m Setting up dotfiles... \u001b[0m"
     # Links come first, so a failed download can't prevent them.
     setup_symlinks
     install_packages
     install_extras
-    echo -e "\u001b[7m Done! \u001b[0m"
-}
-
-show_menu() {
-    echo -e "\u001b[32;1m Setting up your env with dotfiles...\u001b[0m"
-    echo -e " \u001b[37;1m\u001b[4mSelect an option:\u001b[0m"
-    echo -e "  \u001b[34;1m (0) Setup Everything \u001b[0m"
-    echo -e "  \u001b[34;1m (1) Install Packages \u001b[0m"
-    echo -e "  \u001b[34;1m (2) Install Extras \u001b[0m"
-    echo -e "  \u001b[34;1m (3) Setup Symlinks \u001b[0m"
-    echo -e "  \u001b[31;1m (*) Anything else to exit \u001b[0m"
-    echo -en "\u001b[32;1m ==> \u001b[0m"
-
-    read -r option
-    case "${option}" in
-        "0") setup_dotfiles ;;
-        "1") install_packages ;;
-        "2") install_extras ;;
-        "3") setup_symlinks ;;
-        *) echo -e "\u001b[31;1m alvida and adios! \u001b[0m" && exit 0 ;;
-    esac
+    notice "Done!"
 }
 
 main() {
-    if [[ "${EUID}" -eq 0 ]]; then
+    # Termux has no os-release. Its uname -o prints Android.
+    ID=$(uname -o)
+    if [[ -e /etc/os-release ]]; then
+        # shellcheck source=/dev/null
+        source /etc/os-release
+    fi
+
+    # On Unraid, root is the normal user.
+    if [[ "${EUID}" -eq 0 ]] && [[ "${ID}" != "unraid-os" ]]; then
         echo "Run setup.sh as yourself, not as root. It uses sudo where it needs it." >&2
         exit 1
     fi
 
-    # Paths below are relative to the repo, wherever setup was started from.
     cd "$(dirname "${BASH_SOURCE[0]}")"
 
     if [[ "${CODESPACES:-}" == "true" ]]; then
@@ -181,7 +221,10 @@ main() {
             install_extras
             ;;
         -s | --symlinks | s | symlinks) setup_symlinks ;;
-        *) show_menu ;;
+        *)
+            echo "Usage: setup.sh all | install | symlinks" >&2
+            exit 1
+            ;;
     esac
     exit 0
 }

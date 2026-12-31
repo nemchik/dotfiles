@@ -5,10 +5,9 @@ $config_dirs = @(
 )
 
 $home_files = @(
-    ".bashrc",
     ".claude",
-    ".fnmrc",
-    ".profile"
+    ".dotfilesrc",
+    ".fnmrc"
 )
 
 $powershell_modules = @(
@@ -72,8 +71,8 @@ function Install-Modules-PowerShell {
 # Symbolic Links
 $backup_dir = Join-Path $env:USERPROFILE ".dotfiles-backup\$(Get-Date -Format yyyyMMdd-HHmmss)"
 
-# Copies an existing item over the repo copy, so differences show as unstaged changes,
-# moves the original to the backup folder, then links. Warns and skips the link if the copy or the move fails.
+# The repo's files win. Brings in what the repo doesn't have from an existing folder, moves the original
+# to the backup folder, then links. Warns and skips the link if the copy or the move fails.
 function New-SymbolicLink {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'setup takes no flags, so there is no -WhatIf to support')]
     Param
@@ -88,25 +87,19 @@ function New-SymbolicLink {
         return
     }
     if ($existing) {
-        # A link to nothing has nothing to copy; move it away like setup.sh does.
+        # A link to nothing has nothing to copy.
         # Test-Path reports a broken link as present, so check its target.
-        if ($existing.LinkType -and !(Test-Path -LiteralPath ([IO.Path]::Combine((Split-Path $destination), @($existing.Target)[0])))) {
-            $copied = $true
-        }
-        elseif ($existing.PSIsContainer) {
+        $broken = $existing.LinkType -and !(Test-Path -LiteralPath ([IO.Path]::Combine((Split-Path $destination), @($existing.Target)[0])))
+        if ($existing.PSIsContainer -and !$broken) {
+            # /XC /XN /XO skip every file the repo already has.
             # /SJ keeps junctions as junctions. Symbolic links are copied as their contents,
             # because robocopy can't create them without administrator rights.
             # /R:0 /W:0 fail at once instead of retrying.
-            robocopy $destination $source /E /SJ /R:0 /W:0 /NFL /NDL /NJH /NJS | Out-Null
-            $copied = $LASTEXITCODE -lt 8
-        }
-        else {
-            Copy-Item -LiteralPath $destination -Destination $source -Force -ErrorAction SilentlyContinue
-            $copied = $?
-        }
-        if (!$copied) {
-            Write-Warning "Copying $destination into $source failed; left it in place"
-            return
+            robocopy $destination $source /E /XC /XN /XO /SJ /R:0 /W:0 /NFL /NDL /NJH /NJS | Out-Null
+            if ($LASTEXITCODE -ge 8) {
+                Write-Warning "Copying $destination into $source failed; left it in place"
+                return
+            }
         }
         New-Item -ItemType Directory -Path $backup_dir -Force | Out-Null
         Move-Item -LiteralPath $destination -Destination $backup_dir -ErrorAction SilentlyContinue
@@ -167,6 +160,38 @@ function Install-Files-Home {
     }
 }
 
+# Git Bash keeps its own shell files. One line in them loads ~/.dotfilesrc (docs/adr/0009).
+function Install-Files-Shell {
+    Write-Output "Adding .dotfilesrc to the Git Bash files"
+
+    $line = 'if [ -f "${HOME}/.dotfilesrc" ]; then . "${HOME}/.dotfilesrc"; fi'
+    foreach ($shell_file in @(".bash_profile", ".bashrc", ".profile")) {
+        $path = Join-Path $env:USERPROFILE $shell_file
+        $existing = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+        # A link to nothing is left from when the repo tracked these files.
+        if ($existing.LinkType -and !(Test-Path -LiteralPath ([IO.Path]::Combine($env:USERPROFILE, @($existing.Target)[0])))) {
+            $existing.Delete()
+            $existing = $null
+        }
+        # Git Bash writes a .bash_profile that loads .bashrc if there is no other login file.
+        if (!$existing -and $shell_file -ne ".bashrc") {
+            continue
+        }
+        $content = ""
+        if ($existing) {
+            $content = [IO.File]::ReadAllText($path)
+            if ($content.Contains(".dotfilesrc")) {
+                continue
+            }
+            New-Item -ItemType Directory -Path $backup_dir -Force | Out-Null
+            Copy-Item -LiteralPath $path -Destination $backup_dir -ErrorAction Stop
+        }
+        # Not Set-Content, because Windows PowerShell 5.1 would add a BOM or change the encoding.
+        [IO.File]::WriteAllText($path, "$line`n$content")
+        Write-Output "Added ~/.dotfilesrc to $path"
+    }
+}
+
 function Main {
     $identity = [Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()
     if ($identity.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -186,6 +211,7 @@ function Main {
     Install-Modules-PowerShell
     Install-Dirs-Config
     Install-Files-Home
+    Install-Files-Shell
     Write-Output "Done!"
 }
 
