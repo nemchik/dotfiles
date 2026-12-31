@@ -43,6 +43,16 @@ The repo's files always win. Existing files are often stock ones, and copying th
 
 If the copy or the move fails, setup shows the error and leaves that item unlinked. When copying a folder on Windows, junctions inside it stay junctions, but symbolic links are copied as their contents.
 
+## Shell files
+
+The system keeps its own `.bashrc`, `.profile` and `.bash_profile`. Setup backs them up and adds one line that loads `~/.dotfilesrc`, which is linked to the repo and holds the parts that are mine: PATH, lefthook, fnm and starship. It works in sh, bash and zsh. Setup doesn't change `~/.zshrc`; for zsh, add the line yourself:
+
+```sh
+if [ -f "${HOME}/.dotfilesrc" ]; then . "${HOME}/.dotfilesrc"; fi
+```
+
+A machine set up when the repo still had its own `.bashrc` and `.profile` needs setup again right after pulling: `./setup.sh symlinks`, or `./setup.ps1` on Windows. Until then, new shells there are plain. See [docs/adr/0009](docs/adr/0009-system-shell-files-load-dotfilesrc.md).
+
 ## Git config
 
 The shared Git config is `config/git/`, linked to `~/.config/git/`. `~/.gitconfig` is the local Git config: untracked, for this machine only, and it overrides the shared one. Setup creates it empty if it's missing and otherwise leaves it alone. `git config --global`, `git maintenance register` and installers write there, so they never change the repo. See [docs/adr/0001](docs/adr/0001-shared-git-config-at-xdg-path.md).

@@ -25,9 +25,8 @@ declare -a config_dirs=(
 )
 
 declare -a home_files=(
-    ".bashrc"
+    ".dotfilesrc"
     ".fnmrc"
-    ".profile"
 )
 
 backup_dir="${HOME}/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
@@ -120,6 +119,33 @@ link_item() {
     ln -sv "${source}" "${destination}"
 }
 
+# The system keeps its own shell files. One line in them loads ~/.dotfilesrc (docs/adr/0009).
+load_dotfilesrc() {
+    local file="${1}"
+    # shellcheck disable=SC2016 # the shell that reads the line expands it
+    local line='if [ -f "${HOME}/.dotfilesrc" ]; then . "${HOME}/.dotfilesrc"; fi'
+    # A link to nothing is left from when the repo tracked these files.
+    if [[ -L "${file}" ]] && [[ ! -e "${file}" ]]; then
+        rm -v "${file}" || return
+    fi
+    if [[ ! -e "${file}" ]]; then
+        cp "/etc/skel/${file##*/}" "${file}" 2>/dev/null || touch "${file}" || return
+    fi
+    if grep -qF ".dotfilesrc" "${file}"; then
+        return
+    fi
+    mkdir -p "${backup_dir}" || return
+    cp -L "${file}" "${backup_dir}/" || return
+    if [[ "${ID}" == "unraid-os" ]]; then
+        # Last, because Unraid's .bashrc loads /etc/profile, which resets PATH.
+        printf '\n%s\n' "${line}" >>"${file}" || return
+    else
+        # First, because Ubuntu's .bashrc stops early in a non-interactive shell.
+        { echo "${line}" && cat "${backup_dir}/${file##*/}"; } >"${file}" || return
+    fi
+    echo "Added ~/.dotfilesrc to ${file}"
+}
+
 setup_symlinks() {
     notice "Setting up symlinks..."
     mkdir -p "${HOME}/.config"
@@ -127,8 +153,6 @@ setup_symlinks() {
         # The GitHub login and ~/.gitconfig live in appdata, because /root is rebuilt at every boot.
         link_item /mnt/user/appdata/gh "${HOME}/.config/gh" || true
         link_item /mnt/user/appdata/gh/gitconfig "${HOME}/.gitconfig" || true
-        # Unraid's own .bash_profile stops bash from reading .profile.
-        link_item "${PWD}/config/.profile" "${HOME}/.bash_profile" || true
     else
         # On Unraid, the Claude Code plugin makes this link.
         link_item "${PWD}/config/.claude" "${HOME}/.claude" || true
@@ -143,6 +167,12 @@ setup_symlinks() {
     for file in "${home_files[@]}"; do
         link_item "${PWD}/config/${file}" "${HOME}/${file}" || true
     done
+    load_dotfilesrc "${HOME}/.bashrc" || true
+    load_dotfilesrc "${HOME}/.profile" || true
+    # Where there is one, bash reads it instead of .profile.
+    if [[ -e "${HOME}/.bash_profile" ]]; then
+        load_dotfilesrc "${HOME}/.bash_profile" || true
+    fi
     if [[ -d "${backup_dir}" ]]; then
         notice "Originals are in ${backup_dir}. Check git status for files they added to this repo."
     fi

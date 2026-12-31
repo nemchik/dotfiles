@@ -1,0 +1,57 @@
+# shellcheck shell=sh
+# My setup for sh, bash and zsh. The system's own shell files load it (docs/adr/0009).
+# sh parses the whole file, so shell-specific syntax can't go in here, even behind a check.
+
+# More than one of those files can load this; only the first time counts. Not
+# exported, because a shell started from this one needs its own aliases and prompt.
+if [ -n "${DOTFILES_LOADED:-}" ]; then
+  return
+fi
+DOTFILES_LOADED=1
+
+# Every lefthook hook runs LEFTHOOK_BIN first (docs/adr/0003). Windows sets it
+# as a user variable, so keep a value that is already there.
+if [ -z "${LEFTHOOK_BIN:-}" ]; then
+  export LEFTHOOK_BIN="${HOME}/.config/lefthook/bin.sh"
+fi
+
+for dir in "${HOME}/bin" "${HOME}/.local/bin"; do
+  case ":${PATH}:" in
+  *":${dir}:"*) ;;
+  *)
+    if [ -d "${dir}" ]; then
+      PATH="${dir}:${PATH}"
+    fi
+    ;;
+  esac
+done
+unset dir
+
+if [ -n "${BASH_VERSION:-}" ]; then
+  dotfiles_shell="bash"
+elif [ -n "${ZSH_VERSION:-}" ]; then
+  dotfiles_shell="zsh"
+else
+  return
+fi
+
+# fnm comes before the interactive check, so non-interactive shells such as
+# Claude Code's Bash tool use the Node version a repo asks for.
+if [ -f "${HOME}/.fnmrc" ]; then
+  # shellcheck source=/dev/null
+  . "${HOME}/.fnmrc"
+fi
+
+# If not running interactively, stop here.
+case $- in
+*i*) ;;
+*) return ;;
+esac
+
+if command -v starship >/dev/null 2>&1; then
+  eval "$(starship init "${dotfiles_shell}" || true)"
+fi
+
+if command -v fnm >/dev/null 2>&1; then
+  eval "$(fnm completions --shell "${dotfiles_shell}" || true)"
+fi

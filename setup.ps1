@@ -5,10 +5,9 @@ $config_dirs = @(
 )
 
 $home_files = @(
-    ".bashrc",
     ".claude",
-    ".fnmrc",
-    ".profile"
+    ".dotfilesrc",
+    ".fnmrc"
 )
 
 $powershell_modules = @(
@@ -161,6 +160,38 @@ function Install-Files-Home {
     }
 }
 
+# Git Bash keeps its own shell files. One line in them loads ~/.dotfilesrc (docs/adr/0009).
+function Install-Files-Shell {
+    Write-Output "Adding .dotfilesrc to the Git Bash files"
+
+    $line = 'if [ -f "${HOME}/.dotfilesrc" ]; then . "${HOME}/.dotfilesrc"; fi'
+    foreach ($shell_file in @(".bash_profile", ".bashrc", ".profile")) {
+        $path = Join-Path $env:USERPROFILE $shell_file
+        $existing = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+        # A link to nothing is left from when the repo tracked these files.
+        if ($existing.LinkType -and !(Test-Path -LiteralPath ([IO.Path]::Combine($env:USERPROFILE, @($existing.Target)[0])))) {
+            $existing.Delete()
+            $existing = $null
+        }
+        # Git Bash writes a .bash_profile that loads .bashrc if there is no other login file.
+        if (!$existing -and $shell_file -ne ".bashrc") {
+            continue
+        }
+        $content = ""
+        if ($existing) {
+            $content = [IO.File]::ReadAllText($path)
+            if ($content.Contains(".dotfilesrc")) {
+                continue
+            }
+            New-Item -ItemType Directory -Path $backup_dir -Force | Out-Null
+            Copy-Item -LiteralPath $path -Destination $backup_dir -ErrorAction Stop
+        }
+        # Not Set-Content, because Windows PowerShell 5.1 would add a BOM or change the encoding.
+        [IO.File]::WriteAllText($path, "$line`n$content")
+        Write-Output "Added ~/.dotfilesrc to $path"
+    }
+}
+
 function Main {
     $identity = [Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()
     if ($identity.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -180,6 +211,7 @@ function Main {
     Install-Modules-PowerShell
     Install-Dirs-Config
     Install-Files-Home
+    Install-Files-Shell
     Write-Output "Done!"
 }
 

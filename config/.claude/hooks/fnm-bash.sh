@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # SessionStart hook for the Bash tool. The tool's shell snapshot keeps the
-# functions, aliases and PATH that ~/.bashrc sets up through ~/.fnmrc, but drops
-# every other exported variable, so fnm's cd alias fails without
-# FNM_MULTISHELL_PATH (see docs/adr/0002). Run ~/.fnmrc in the hook's folder and
-# write what the tool needs to CLAUDE_ENV_FILE, which Claude Code sources before
-# each Bash command.
+# functions, aliases and PATH that ~/.bashrc sets up through ~/.dotfilesrc and
+# ~/.fnmrc, but drops every other exported variable, so fnm's cd alias fails
+# without FNM_MULTISHELL_PATH (see docs/adr/0002). Run ~/.fnmrc in the hook's
+# folder and write what the tool needs to CLAUDE_ENV_FILE, which Claude Code
+# sources before each Bash command.
 [[ -n "${CLAUDE_ENV_FILE:-}" && -f "${HOME}/.fnmrc" ]] || exit 0
 
 path_before="${PATH}"

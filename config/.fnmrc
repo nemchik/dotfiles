@@ -1,7 +1,7 @@
 # shellcheck shell=sh
-# fnm setup shared by ~/.bashrc, ~/.config/husky/init.sh and
+# fnm setup shared by ~/.dotfilesrc, ~/.config/husky/init.sh and
 # ~/.config/lefthook/bin.sh.
-# .bashrc sources it before its interactive check, so non-interactive shells
+# .dotfilesrc sources it before its interactive check, so non-interactive shells
 # (Claude Code's Bash tool, git hooks) get the same Node as a terminal.
 # The PowerShell twin is config/PowerShell/fnm.ps1. An export added here also
 # goes in ~/.claude/hooks/fnm-bash.sh, for Claude Code's Bash tool.
