@@ -15,7 +15,7 @@ Setup installs `jq` (winget on Windows, the package manager elsewhere). Claude C
 
 ## Unraid
 
-Run `./setup-unraid.sh` as root instead of `setup.sh`. It links the Git, husky and lefthook config, copies the shell files, and installs starship and fnm with the Node version Unraid ships. Before the first run:
+Run `./setup-unraid.sh all` as root instead of `setup.sh`; `install` and `symlinks` work here too. It links the Git, husky and lefthook config, copies the shell files, and installs the missing packages with un-get, starship, and fnm with the Node version Unraid ships. Before the first run:
 
 - Set `core.fsmonitor` to `false` and `core.editor` to `nano` in `/mnt/user/appdata/gh/gitconfig`, which becomes `~/.gitconfig`. Git's file monitoring doesn't work on `/mnt/user`, and VS Code isn't there.
 - Create the signing key in `/root/.ssh`, which is on the flash drive. Without it, commits fail.
@@ -24,11 +24,10 @@ Run `./setup-unraid.sh` as root instead of `setup.sh`. It links the Git, husky a
 Nothing in `/root` survives a reboot, so have the User Scripts plugin run it, with the schedule "At First Array Start Only":
 
 ```bash
-/mnt/user/git/nemchik/dotfiles/setup-unraid.sh
+/mnt/user/git/nemchik/dotfiles/setup-unraid.sh all
 ```
 
-- Run it again after a pull or an edit that changes a shell file, because those are copies.
-- `./setup-unraid.sh packages` installs the missing packages with un-get. Once is enough.
+- Run `./setup-unraid.sh symlinks` after a pull or an edit that changes a shell file, because those are copies.
 - Setup leaves `~/.claude` alone: the Claude Code plugin links it to `/mnt/user/appdata/claude-code/.claude`, which is linked by hand to `config/.claude`. Never run `git clean -fdx` in this clone, because it would delete Claude Code's login and history.
 
 See [docs/adr/0008](docs/adr/0008-unraid-has-its-own-setup-script.md).
