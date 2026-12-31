@@ -31,45 +31,45 @@ declare -a home_files=(
     ".profile"
 )
 
-install_arch() {
-    # -S without -y: a refresh without -u is a partial upgrade.
-    sudo pacman -S --needed --noconfirm "${common_packages[@]}" github-cli || true
-}
+backup_dir="${HOME}/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 
-install_fedora() {
-    sudo dnf -y install "${common_packages[@]}" gh || true
-}
-
-install_debian() {
-    sudo apt -y update || true
-    sudo apt -y install "${common_packages[@]}" gh xz-utils || true
-}
-
-install_termux() {
-    pkg install -y "${common_packages[@]}" getconf gh openssh termux-tools || true
+notice() {
+    echo -e "\u001b[7m ${1} \u001b[0m"
 }
 
 install_packages() {
-    echo -e "\u001b[7m Installing packages...\u001b[0m"
-    # shellcheck source=/dev/null
-    [[ -e /etc/os-release ]] && source /etc/os-release
-    # Termux has no os-release; its uname -o prints Android.
-    case "${ID:-$(uname -o)}" in
-        arch | manjaro) install_arch ;;
-        debian | kali | pop | ubuntu) install_debian ;;
-        fedora | fedora-asahi-remix) install_fedora ;;
-        Android) install_termux ;;
-        *) echo "Unknown system!" && exit 1 ;;
+    notice "Installing packages..."
+    # Termux has no os-release. Its uname -o prints Android.
+    ID=$(uname -o)
+    if [[ -e /etc/os-release ]]; then
+        # shellcheck source=/dev/null
+        source /etc/os-release
+    fi
+    case "${ID}" in
+        arch | manjaro)
+            # -S without -y: a refresh without -u is a partial upgrade.
+            sudo pacman -S --needed --noconfirm "${common_packages[@]}" github-cli || true
+            ;;
+        debian | kali | pop | ubuntu)
+            sudo apt -y update || true
+            sudo apt -y install "${common_packages[@]}" gh xz-utils || true
+            ;;
+        fedora | fedora-asahi-remix) sudo dnf -y install "${common_packages[@]}" gh || true ;;
+        Android) pkg install -y "${common_packages[@]}" getconf gh openssh termux-tools || true ;;
+        *)
+            echo "Unknown system: ${ID}. No packages were installed." >&2
+            exit 1
+            ;;
     esac
 }
 
 install_fnm() {
-    echo -e "\u001b[7m Installing fnm...\u001b[0m"
+    notice "Installing fnm..."
     curl -fsSL https://fnm.vercel.app/install | bash -s -- --skip-shell
 }
 
 install_fonts() {
-    echo -e "\u001b[7m Installing fonts...\u001b[0m"
+    notice "Installing fonts..."
     local fonts_dir="${HOME}/.local/share/fonts"
     mkdir -p "${fonts_dir}"
     curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/GeistMono.tar.xz | tar -xJ -C "${fonts_dir}"
@@ -77,7 +77,7 @@ install_fonts() {
 }
 
 install_starship() {
-    echo -e "\u001b[7m Installing starship...\u001b[0m"
+    notice "Installing starship..."
     curl -fsSL https://starship.rs/install.sh | sh -s -- --yes
 }
 
@@ -87,57 +87,51 @@ install_extras() {
     install_starship
 }
 
-backup_dir="${HOME}/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
-
-# Copies an existing item over the repo copy (not in a Codespace), so differences show as unstaged changes,
-# then moves the original to the backup folder. Fails if the copy or the move does, so the item is not linked.
-backup_item() {
-    local source="$1" destination="$2"
-    [[ -e "${destination}" || -L "${destination}" ]] || return 0
-    [[ "${destination}" -ef "${source}" ]] && return 0
-    if [[ "${CODESPACES:-}" == "true" ]]; then
-        : # These are the image's defaults, and nobody reviews them there, so the repo's files win.
-    elif [[ -d "${destination}" ]]; then
-        cp -a "${destination}/." "${source}/"
-    elif [[ -e "${destination}" ]]; then
-        # -L copies what a file symlink points to, not the link; a dangling link has nothing to copy.
-        cp -aL "${destination}" "${source}"
-    fi || {
-        echo "Copying ${destination} into ${source} failed; left it in place" >&2
-        return 1
-    }
-    mkdir -p "${backup_dir}"
-    mv -v "${destination}" "${backup_dir}/"
+# An existing item is copied over the repo's, moved to the backup folder, then linked.
+# Each "|| return" stops there, so an item that could not be saved is never replaced.
+link_item() {
+    local source="${1}"
+    local destination="${2}"
+    if [[ "${destination}" -ef "${source}" ]]; then
+        return
+    fi
+    # A Codespace only has the image's defaults, so the repo's files win there.
+    if [[ -e "${destination}" ]] && [[ "${CODESPACES:-}" != "true" ]]; then
+        # -H copies what a link points to. -T merges a folder into the repo's instead of nesting it.
+        cp -aHT "${destination}" "${source}" || return
+    fi
+    # -L also finds a link that points to nothing.
+    if [[ -e "${destination}" ]] || [[ -L "${destination}" ]]; then
+        mkdir -p "${backup_dir}" || return
+        mv -v "${destination}" "${backup_dir}/" || return
+    fi
+    ln -sv "${source}" "${destination}"
 }
 
-# Backs up each item first and links it only if that succeeded.
 setup_symlinks() {
-    echo -e "\u001b[7m Setting up symlinks... \u001b[0m"
+    notice "Setting up symlinks..."
+    # Without a ~/.gitconfig, Git writes --global changes into the repo (docs/adr/0001).
+    if [[ ! -e "${HOME}/.gitconfig" ]] && [[ ! -L "${HOME}/.gitconfig" ]]; then
+        touch "${HOME}/.gitconfig"
+    fi
     mkdir -p "${HOME}/.config"
     for dir in "${config_dirs[@]}"; do
-        if backup_item "${PWD}/config/${dir}" "${HOME}/.config/${dir}"; then
-            ln -sfnv "${PWD}/config/${dir}" "${HOME}/.config/" || true
-        fi
+        link_item "${PWD}/config/${dir}" "${HOME}/.config/${dir}" || echo "Failed to link ${HOME}/.config/${dir}. See the error above." >&2
     done
-    # Git writes --global changes to ~/.gitconfig only if it can read it, otherwise into the repo (docs/adr/0001).
-    [[ -e "${HOME}/.gitconfig" || -L "${HOME}/.gitconfig" ]] || touch "${HOME}/.gitconfig"
     for file in "${home_files[@]}"; do
-        if backup_item "${PWD}/config/${file}" "${HOME}/${file}"; then
-            ln -sfnv "${PWD}/config/${file}" "${HOME}"/ || true
-        fi
+        link_item "${PWD}/config/${file}" "${HOME}/${file}" || echo "Failed to link ${HOME}/${file}. See the error above." >&2
     done
     if [[ -d "${backup_dir}" ]]; then
-        echo -e "\u001b[36;1m Originals are in ${backup_dir}; review unstaged changes in the repo. \u001b[0m"
+        notice "Originals are in ${backup_dir}. Review the unstaged changes in this repo."
     fi
 }
 
 setup_dotfiles() {
-    echo -e "\u001b[7m Setting up dotfiles... \u001b[0m"
     # Links come first, so a failed download can't prevent them.
     setup_symlinks
     install_packages
     install_extras
-    echo -e "\u001b[7m Done! \u001b[0m"
+    notice "Done!"
 }
 
 show_menu() {
@@ -152,11 +146,11 @@ show_menu() {
 
     read -r option
     case "${option}" in
-        "0") setup_dotfiles ;;
-        "1") install_packages ;;
-        "2") install_extras ;;
-        "3") setup_symlinks ;;
-        *) echo -e "\u001b[31;1m alvida and adios! \u001b[0m" && exit 0 ;;
+        0) setup_dotfiles ;;
+        1) install_packages ;;
+        2) install_extras ;;
+        3) setup_symlinks ;;
+        *) echo -e "\u001b[31;1m alvida and adios! \u001b[0m" ;;
     esac
 }
 
@@ -166,7 +160,6 @@ main() {
         exit 1
     fi
 
-    # Paths below are relative to the repo, wherever setup was started from.
     cd "$(dirname "${BASH_SOURCE[0]}")"
 
     if [[ "${CODESPACES:-}" == "true" ]]; then
