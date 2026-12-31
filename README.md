@@ -2,7 +2,7 @@
 
 ## Setup
 
-Run as yourself, never as root or administrator. The Git config needs Git 2.35 or later.
+Run as yourself, never as root or administrator, except on [Unraid](#unraid). The Git config needs Git 2.35 or later.
 
 - Linux, Termux: `./setup.sh` (menu), or `./setup.sh all`, `install` or `symlinks`. In a Codespace it runs everything automatically.
 - Windows: `./setup.ps1`. Turn on Developer Mode first (Settings > System > For developers) so symbolic links work without administrator rights.
@@ -12,6 +12,23 @@ Close Claude Code before the first setup on a machine, because `~/.claude` gets 
 Before your first commit on a new machine, you need the SSH signing key `~/.ssh/id_ed25519` (add its public key to GitHub as a signing key) and VS Code, which Git uses as its editor.
 
 Setup installs `jq` (winget on Windows, the package manager elsewhere). Claude Code's PowerShell hook needs it to give that tool each repo's Node; see [docs/adr/0002](docs/adr/0002-node-version-in-claude-code-tools.md).
+
+## Unraid
+
+Run `./setup-unraid.sh` as root instead of `setup.sh`. It links the Git, husky and lefthook config, copies the shell files, and installs starship and fnm with the Node version Unraid ships. Nothing in `/root` survives a reboot, so have the User Scripts plugin run it, with the schedule "At First Array Start Only":
+
+```bash
+#!/bin/bash
+/mnt/user/git/nemchik/dotfiles/setup-unraid.sh
+```
+
+- Run it again after a pull or an edit that changes a shell file, because those are copies.
+- `./setup-unraid.sh packages` installs the missing packages with un-get. Once is enough.
+- `~/.gitconfig` links to `/mnt/user/appdata/gh/gitconfig`. Put this machine's settings there, such as `core.editor nano` and `core.fsmonitor false`.
+- The signing key goes in `/root/.ssh`, which is on the flash drive.
+- Setup leaves `~/.claude` alone: the Claude Code plugin links it to `/mnt/user/appdata/claude-code/.claude`, which is linked by hand to `config/.claude`. Never run `git clean -fdx` in this clone, because it would delete Claude Code's login and history.
+
+See [docs/adr/0008](docs/adr/0008-unraid-has-its-own-setup-script.md).
 
 ## Links
 
