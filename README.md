@@ -24,7 +24,6 @@ Run `./setup-unraid.sh` as root instead of `setup.sh`. It links the Git, husky a
 Nothing in `/root` survives a reboot, so have the User Scripts plugin run it, with the schedule "At First Array Start Only":
 
 ```bash
-#!/bin/bash
 /mnt/user/git/nemchik/dotfiles/setup-unraid.sh
 ```
 
