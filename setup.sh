@@ -119,31 +119,43 @@ link_item() {
     ln -sv "${source}" "${destination}"
 }
 
-# The system keeps its own shell files. One line in them loads ~/.dotfilesrc (docs/adr/0009).
+create_shell_file() {
+    local file="${1}"
+    if [[ ! -e "${file}" ]]; then
+        # It can still be a link to a file this repo no longer has.
+        rm -f "${file}"
+        cp "/etc/skel/${file##*/}" "${file}" 2>/dev/null || touch "${file}"
+    fi
+}
+
 load_dotfilesrc() {
     local file="${1}"
     # shellcheck disable=SC2016 # the shell that reads the line expands it
     local line='if [ -f "${HOME}/.dotfilesrc" ]; then . "${HOME}/.dotfilesrc"; fi'
-    # A link to nothing is left from when the repo tracked these files.
-    if [[ -L "${file}" ]] && [[ ! -e "${file}" ]]; then
-        rm -v "${file}" || return
-    fi
-    if [[ ! -e "${file}" ]]; then
-        cp "/etc/skel/${file##*/}" "${file}" 2>/dev/null || touch "${file}" || return
-    fi
-    if grep -qF ".dotfilesrc" "${file}"; then
+    if grep -q "\.dotfilesrc" "${file}"; then
         return
     fi
     mkdir -p "${backup_dir}" || return
     cp -L "${file}" "${backup_dir}/" || return
+    echo "Adding .dotfilesrc to ${file}"
     if [[ "${ID}" == "unraid-os" ]]; then
-        # Last, because Unraid's .bashrc loads /etc/profile, which resets PATH.
-        printf '\n%s\n' "${line}" >>"${file}" || return
+        # Unraid's .bashrc loads /etc/profile, which resets PATH.
+        echo -e "\n${line}" >>"${file}"
     else
-        # First, because Ubuntu's .bashrc stops early in a non-interactive shell.
-        { echo "${line}" && cat "${backup_dir}/${file##*/}"; } >"${file}" || return
+        # Ubuntu's .bashrc stops early in a non-interactive shell.
+        echo "${line}" >"${file}"
+        cat "${backup_dir}/${file##*/}" >>"${file}"
     fi
-    echo "Added ~/.dotfilesrc to ${file}"
+}
+
+setup_shell_files() {
+    create_shell_file "${HOME}/.bashrc" || true
+    create_shell_file "${HOME}/.profile" || true
+    for file in .bash_profile .bashrc .profile; do
+        if [[ -e "${HOME}/${file}" ]]; then
+            load_dotfilesrc "${HOME}/${file}" || true
+        fi
+    done
 }
 
 setup_symlinks() {
@@ -167,12 +179,7 @@ setup_symlinks() {
     for file in "${home_files[@]}"; do
         link_item "${PWD}/config/${file}" "${HOME}/${file}" || true
     done
-    load_dotfilesrc "${HOME}/.bashrc" || true
-    load_dotfilesrc "${HOME}/.profile" || true
-    # Where there is one, bash reads it instead of .profile.
-    if [[ -e "${HOME}/.bash_profile" ]]; then
-        load_dotfilesrc "${HOME}/.bash_profile" || true
-    fi
+    setup_shell_files
     if [[ -d "${backup_dir}" ]]; then
         notice "Originals are in ${backup_dir}. Check git status for files they added to this repo."
     fi

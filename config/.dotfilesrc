@@ -1,31 +1,23 @@
 # shellcheck shell=sh
-# My setup for sh, bash and zsh. The system's own shell files load it (docs/adr/0009).
-# sh parses the whole file, so shell-specific syntax can't go in here, even behind a check.
+# Loaded by the system's own shell files (docs/adr/0009). Only syntax that sh knows can go in here.
 
-# More than one of those files can load this; only the first time counts. Not
-# exported, because a shell started from this one needs its own aliases and prompt.
+# Not exported, because a shell started from this one needs its own aliases and prompt.
 if [ -n "${DOTFILES_LOADED:-}" ]; then
   return
 fi
 DOTFILES_LOADED=1
 
-# Every lefthook hook runs LEFTHOOK_BIN first (docs/adr/0003). Windows sets it
-# as a user variable, so keep a value that is already there.
+# Windows sets it as a user variable (docs/adr/0003).
 if [ -z "${LEFTHOOK_BIN:-}" ]; then
   export LEFTHOOK_BIN="${HOME}/.config/lefthook/bin.sh"
 fi
 
-for dir in "${HOME}/bin" "${HOME}/.local/bin"; do
-  case ":${PATH}:" in
-  *":${dir}:"*) ;;
-  *)
-    if [ -d "${dir}" ]; then
-      PATH="${dir}:${PATH}"
-    fi
-    ;;
-  esac
-done
-unset dir
+if [ -d "${HOME}/bin" ]; then
+  PATH="${HOME}/bin:${PATH}"
+fi
+if [ -d "${HOME}/.local/bin" ]; then
+  PATH="${HOME}/.local/bin:${PATH}"
+fi
 
 if [ -n "${BASH_VERSION:-}" ]; then
   dotfiles_shell="bash"
@@ -35,14 +27,12 @@ else
   return
 fi
 
-# fnm comes before the interactive check, so non-interactive shells such as
-# Claude Code's Bash tool use the Node version a repo asks for.
+# Before the interactive check, because Claude Code's Bash tool needs fnm too.
 if [ -f "${HOME}/.fnmrc" ]; then
   # shellcheck source=/dev/null
   . "${HOME}/.fnmrc"
 fi
 
-# If not running interactively, stop here.
 case $- in
 *i*) ;;
 *) return ;;
