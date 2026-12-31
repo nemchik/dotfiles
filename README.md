@@ -15,7 +15,13 @@ Setup installs `jq` (winget on Windows, the package manager elsewhere). Claude C
 
 ## Unraid
 
-Run `./setup-unraid.sh` as root instead of `setup.sh`. It links the Git, husky and lefthook config, copies the shell files, and installs starship and fnm with the Node version Unraid ships. Nothing in `/root` survives a reboot, so have the User Scripts plugin run it, with the schedule "At First Array Start Only":
+Run `./setup-unraid.sh` as root instead of `setup.sh`. It links the Git, husky and lefthook config, copies the shell files, and installs starship and fnm with the Node version Unraid ships. Before the first run:
+
+- Set `core.fsmonitor` to `false` and `core.editor` to `nano` in `/mnt/user/appdata/gh/gitconfig`, which becomes `~/.gitconfig`. Git's file monitoring doesn't work on `/mnt/user`, and VS Code isn't there.
+- Create the signing key in `/root/.ssh`, which is on the flash drive. Without it, commits fail.
+- Disable any other user script that links `~/.config/gh` or `~/.gitconfig`, because setup now does that and the two could clash at boot.
+
+Nothing in `/root` survives a reboot, so have the User Scripts plugin run it, with the schedule "At First Array Start Only":
 
 ```bash
 #!/bin/bash
@@ -24,8 +30,6 @@ Run `./setup-unraid.sh` as root instead of `setup.sh`. It links the Git, husky a
 
 - Run it again after a pull or an edit that changes a shell file, because those are copies.
 - `./setup-unraid.sh packages` installs the missing packages with un-get. Once is enough.
-- `~/.gitconfig` links to `/mnt/user/appdata/gh/gitconfig`. Put this machine's settings there, such as `core.editor nano` and `core.fsmonitor false`.
-- The signing key goes in `/root/.ssh`, which is on the flash drive.
 - Setup leaves `~/.claude` alone: the Claude Code plugin links it to `/mnt/user/appdata/claude-code/.claude`, which is linked by hand to `config/.claude`. Never run `git clean -fdx` in this clone, because it would delete Claude Code's login and history.
 
 See [docs/adr/0008](docs/adr/0008-unraid-has-its-own-setup-script.md).

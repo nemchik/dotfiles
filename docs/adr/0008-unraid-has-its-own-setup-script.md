@@ -19,4 +19,4 @@ On Unraid, root is the normal user, `/root` is rebuilt in RAM from stock files a
 - After a pull or an edit to a shell file, run `setup-unraid.sh` again. Edits made in `/root` itself are lost at the next run or boot.
 - The GitHub login at boot depends on this clone being in place, on a branch that has `setup-unraid.sh`.
 - Claude Code's login and history live in the clone, as on every other machine. `.gitignore` keeps them out of commits, but deleting the clone or running `git clean -fdx` deletes them.
-- User Scripts sources `~/.bashrc` before each script, so user scripts get fnm's Node, and no longer get `/etc/profile`, which the stock `.bashrc` loads.
+- User Scripts sources `~/.bashrc` before each script, so scheduled and background user scripts get fnm's Node, and none of them get `/etc/profile` any more, which the stock `.bashrc` loads. With the "Run Script" button, fnm probably can't detect the shell, so it prints errors and the script has no Node. Use "Run in Background" for a script that needs Node.

@@ -39,7 +39,7 @@ back_up() {
 link_item() {
     local source="$1" destination="$2"
     [[ "$(readlink "${destination}")" == "${source}" ]] && return 0
-    back_up "${destination}" && ln -sv "${source}" "${destination}"
+    back_up "${destination}" && ln -sTv "${source}" "${destination}"
 }
 
 copy_item() {
@@ -75,36 +75,43 @@ setup_files() {
     return "${failed}"
 }
 
-# Prints an installer script. Retries because the network can come up after the array.
+# To a file, since a retry after a partial download would garble a pipe.
+# Retries because the network can come up after the array.
 fetch_installer() {
-    curl -fsSL --retry 12 --retry-delay 5 --retry-all-errors "$1"
+    curl -fsSL --retry 12 --retry-delay 5 --retry-all-errors -o "$2" "$1"
 }
 
 install_starship() {
-    local installer
     [[ -x /usr/local/bin/starship ]] && return 0
-    installer="$(fetch_installer https://starship.rs/install.sh)" && sh -s -- --yes <<<"${installer}"
+    fetch_installer https://starship.rs/install.sh "${staging}/starship.sh" && sh "${staging}/starship.sh" --yes
 }
 
 # Gives fnm the Node version that Unraid ships, as its default.
 install_fnm() {
-    local installer version staging fnm_dir="${HOME}/.local/share/fnm"
+    local version fnm_dir="${HOME}/.local/share/fnm"
+    local fnm="${fnm_dir}/fnm"
     # The full path, since plain "node" can be fnm's own.
     version="$(/usr/local/bin/node --version)" || return 1
-    if [[ -x "${fnm_dir}/fnm" ]]; then
-        "${fnm_dir}/fnm" --fnm-dir "${fnm_dir}" install "${version}" &&
-            "${fnm_dir}/fnm" --fnm-dir "${fnm_dir}" default "${version}"
-        return
+    if [[ ! -x "${fnm}" ]]; then
+        fetch_installer https://fnm.vercel.app/install "${staging}/fnm.sh" &&
+            bash "${staging}/fnm.sh" --skip-shell --install-dir "${staging}" || return 1
+        fnm="${staging}/fnm"
     fi
+    "${fnm}" --fnm-dir "${fnm_dir}" install "${version}" &&
+        "${fnm}" --fnm-dir "${fnm_dir}" default "${version}" || return 1
     # fnm goes in place last: with fnm but no Node, .fnmrc would put corepack's
     # shims over the npm that Unraid ships.
-    staging="$(mktemp -d)" &&
-        installer="$(fetch_installer https://fnm.vercel.app/install)" &&
-        bash -s -- --skip-shell --install-dir "${staging}" <<<"${installer}" &&
-        "${staging}/fnm" --fnm-dir "${fnm_dir}" install "${version}" &&
-        "${staging}/fnm" --fnm-dir "${fnm_dir}" default "${version}" &&
-        mv "${staging}/fnm" "${fnm_dir}/fnm" &&
-        rmdir "${staging}"
+    [[ "${fnm}" == "${fnm_dir}/fnm" ]] || mv "${fnm}" "${fnm_dir}/fnm"
+}
+
+install_packages() {
+    local package failed=0
+    un-get update || return 1
+    # One at a time, because un-get stops at the first one that is already installed.
+    for package in "${packages[@]}"; do
+        un-get install "${package}" || failed=1
+    done
+    return "${failed}"
 }
 
 main() {
@@ -120,15 +127,18 @@ main() {
     case "${1:-}" in
         "") ;;
         packages)
-            un-get update
-            un-get install "${packages[@]}"
-            exit 0
+            install_packages
+            exit
             ;;
         *)
             echo "Usage: $0 [packages]" >&2
             exit 1
             ;;
     esac
+
+    # Not local, because the trap runs after main is gone.
+    staging="$(mktemp -d)"
+    trap 'rm -rf "${staging}"' EXIT
 
     # A failed step doesn't stop the others.
     local failed=0
